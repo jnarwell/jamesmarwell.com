@@ -3292,6 +3292,8 @@ Game.prototype.dayTick = function (dt) {
 Game.prototype.produceDay = function (co, dt) {
   var c = this.cos[co], a = c.acc, self = this, bs = this.buildings.filter(function (b) { return b.alive && b.co === co; }), F = this.fx(co);
   var anyBuilt = false;
+  var launchCount = 0; for (var li = 0; li < bs.length; li++) if (B[bs[li].type].launch && bs[li].prog >= 1) launchCount++;
+  var orbShare = launchCount > 0 ? this.orbitalIncome(co) / launchCount : 0; // Launch Complexes show their share of orbital income (display only; cash is booked in cashDay)
   // build priority (setBuildPriority): crews move between projects, so total construction effort stays the same
   var pw = 0, pn = 0; for (var kp = 0; kp < bs.length; kp++) { var bp = bs[kp]; if ((bp.prog < 1 && (bp.connected || B[bp.type].hub)) || bp.upg > 0) { pw += PRIO_W[(bp.prio || 0) + 2]; pn++; } }
   var pnorm = pn ? pn / pw : 1;
@@ -3362,6 +3364,7 @@ Game.prototype.produceDay = function (co, dt) {
     if (staffLeft > 0 && d3.jobs >= .5) { var jb = d3.jobs * L, s2 = Math.min(staffLeft, Math.ceil(jb / this.robotWork(co))); staffLeft -= s2; b3.staffed = Math.min(1, s2 * this.robotWork(co) / jb); }
     b3.eff = f; b3.capEff = cap3;
     b3.profitDay = outVal - inVal - (d3.up * L + d3.jobs * L * 4.5 * (1 - b3.staffed)) * dt - tc;
+    if (d3.launch && b3.prog >= 1) b3.profitDay += orbShare * dt;
     b3.profit = b3.profit === undefined ? b3.profitDay / dt : b3.profit * .9 + b3.profitDay / dt * .1; // smoothed, per month
   }
   c.staffUsed = c.staff - staffLeft; // humanoids actually working in plants today
