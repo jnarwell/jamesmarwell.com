@@ -1431,7 +1431,8 @@ var HUB_MAX_TER = [0, 5, 5, 4, 3, 3, 4, 2];
 // what its smaller end handles, so it fills up where several hubs funnel through it; ×1.6 with Autonomous Freight like hubs,
 // ×LINK_TUN when both ends are Loop-linked (a tunnel runs the corridor)
 var LINK_CAP = [60, 130, 240, 400, 640], LINK_TUN = 2.5;
-// a hub keeps corridors to at most its LINK_MAXN nearest hubs in link range (plus any needed to keep the network connected)
+// a new hub opens corridors to at most its LINK_MAXN nearest older hubs in link range (plus any needed to keep the network connected);
+// it never closes an older corridor (sim.js hubLinkPairs)
 var LINK_MAXN = 5;
 // utilization pricing on a hub or link at load/capacity x: per-unit cost multiplier
 //   FR_EMPTY at x = 0, falling linearly to FR_SWEET at x = FR_SWEET_X (economies of scale: full trains are cheaper),
@@ -1442,6 +1443,8 @@ var FR_EMPTY = 1.15, FR_SWEET = .85, FR_SWEET_X = .75, FR_A = .6, FR_B = 10, FR_
 // to the hub it ships through; FR_ITER: assignment passes a month (method of successive averages), each with FR_INNER passes
 // over the plants' hub split at fixed trunk costs
 var FR_HANDLE = 1.5, FR_ACCESS = .6, FR_ITER = 3, FR_INNER = 5;
+// FR_COLD: first-pass split steps for plants in range of a hub their last split does not include (a new hub starts empty)
+var FR_COLD = 12;
 // FR_SPILL: the roads around a full hub take overflow up to this share of its capacity (at ROAD per hex); beyond that it is held back
 var FR_SPILL = .25;
 function frPhi(x) { if (!(x > 0)) x = 0; var p; if (FR_B === 10) { var x2 = x * x, x4 = x2 * x2; p = x4 * x4 * x2; } else p = Math.pow(x, FR_B); return Math.min(FR_MAX, FR_EMPTY - (FR_EMPTY - FR_SWEET) * Math.min(1, x / FR_SWEET_X) + FR_A * p); }
@@ -1744,19 +1747,21 @@ Game.prototype.guaranteeSites = function () {
 };
 
 // =============== network & placement ===============
-// hub-to-hub corridors from hub tiles and link distances: [[i, j, hexes]]. Every pair in range is a candidate; each hub keeps its
-// LINK_MAXN nearest, and the shortest remaining candidates are added where they join otherwise separate parts (Kruskal)
+// hub-to-hub corridors from hub tiles and link distances: [[i, j, hexes]], hubs given oldest first (c.hubs is in build order).
+// Every pair in link range is a candidate. Hubs are taken in build order: each opens corridors to its LINK_MAXN nearest older hubs in
+// range, then to any further older hub in range that is not yet reachable over the corridors so far (shortest first), so the
+// network is in one piece wherever the ranges allow. A new hub therefore only adds corridors: it never takes a link slot from hubs
+// that were there before (with "nearest 5 either way" a small new hub pushed big corridors out and sent their freight through its
+// own 60-unit links, so building it raised the network's cost). Older hubs can have more than LINK_MAXN links.
 function hubLinkPairs(tiles, lks) {
-  var n = tiles.length, cand = [], keep = {}, out = [];
-  for (var a = 0; a < n; a++) for (var b = a + 1; b < n; b++) { var d = hdist(tiles[a], tiles[b]); if (d <= Math.max(lks[a], lks[b])) cand.push([a, b, d]); }
-  if (n <= LINK_MAXN + 1) return cand;
-  cand.sort(function (x, y) { return x[2] - y[2] || x[0] - y[0] || x[1] - y[1]; });
-  var deg = new Int16Array(n); cand.forEach(function (e, k) { if (deg[e[0]] < LINK_MAXN || deg[e[1]] < LINK_MAXN) { keep[k] = 1; deg[e[0]]++; deg[e[1]]++; } });
+  var n = tiles.length, out = [];
   var par = []; for (var i = 0; i < n; i++) par.push(i); var find = function (x) { while (par[x] !== x) x = par[x] = par[par[x]]; return x; };
-  cand.forEach(function (e, k) { if (keep[k]) { var ra = find(e[0]), rb = find(e[1]); if (ra !== rb) par[ra] = rb; } });
-  cand.forEach(function (e, k) { if (!keep[k]) { var ra = find(e[0]), rb = find(e[1]); if (ra !== rb) { par[ra] = rb; keep[k] = 1; } } });
-  cand.forEach(function (e, k) { if (keep[k]) out.push(e); });
-  return out;
+  for (var b = 1; b < n; b++) {
+    var cand = []; for (var a = 0; a < b; a++) { var d = hdist(tiles[a], tiles[b]); if (d <= Math.max(lks[a], lks[b])) cand.push([a, b, d]); }
+    cand.sort(function (x, y) { return x[2] - y[2] || x[0] - y[0]; });
+    for (var k = 0; k < cand.length; k++) { var e = cand[k], ra = find(e[0]), rb = find(b); if (k < LINK_MAXN || ra !== rb) { out.push(e); if (ra !== rb) par[ra] = rb; } }
+  }
+  return out.sort(function (x, y) { return x[2] - y[2] || x[0] - y[0] || x[1] - y[1]; });
 }
 Game.prototype.hubRange = function (b) { return HUB_RANGE[b.lvl - 1]; };
 Game.prototype.hubCap = function (b) { return HUB_CAP[b.lvl - 1] * (this.cos[b.co].tech.m_freight ? 1.6 : 1) * (b.type === 'hq' ? 1.2 : 1); };
@@ -1780,7 +1785,7 @@ Game.prototype.recompute = function () {
     if (!same) {
     // hops from HQ across the hub graph
     if (hq) { var hop = {}; hop[hq.id] = 0; var qq = [hq]; while (qq.length) { var hh = qq.shift(); for (var k2 = 0; k2 < c.hubs.length; k2++) { var o2 = c.hubs[k2]; if (hop[o2.id] === undefined && hdist(o2.tile, hh.tile) <= Math.max(self.hubLink(o2), self.hubLink(hh))) { hop[o2.id] = hop[hh.id] + 1; qq.push(o2); } } } c.hops = hop; }
-    // corridors: each hub links to its LINK_MAXN nearest hubs in link range, plus whatever keeps the network in one piece
+    // corridors: each hub links to its LINK_MAXN nearest older hubs in link range, plus whatever keeps the network in one piece
     c.links = hubLinkPairs(c.hubs.map(function (h) { return h.tile; }), c.hubs.map(function (h) { return self.hubLink(h); })).map(function (p) { return [c.hubs[p[0]].id, c.hubs[p[1]].id]; });
     reach.fill(99); near.fill(-1); lok.fill(0);
     for (var hk = 0; hk < c.hubs.length; hk++) { var H = c.hubs[hk], Rr = this.hubRange(H), Lk = this.hubLink(H); for (var ti = 0; ti < NT; ti++) { var dd0 = hdist(H.tile, ti); if (dd0 - Rr < reach[ti]) { reach[ti] = dd0 - Rr; near[ti] = H.id; } if (dd0 <= Lk) lok[ti] = 1; } }
@@ -2205,14 +2210,16 @@ Game.prototype.hubInfo = function (h) {
     plants++; if (b.frShare.length > 1) shared++; if (b.hubId === h.id) primary++; road += s * (b.frRoad || 0); held += s * (1 - (b.frEff === undefined ? 1 : b.frEff)); w += s; }
   var util = h.hubUtil !== undefined ? h.hubUtil : (h.hubLoad || 0) / this.hubCap(h);
   return { util: util, load: h.hubLoad || 0, cap: this.hubCap(h), price: h.hubPhi || frPhi(Math.min(1, util)), maxLvl: this.hubMaxLvl(h), terrain: TNAME[this.ter[h.tile]],
-    plants: plants, shared: shared, primary: primary, roadShare: w ? road / w : 0, heldShare: w ? held / w : 0, sweet: util >= .6 && util <= .85 };
+    // roadShare/heldShare: of the freight assigned to this hub, what goes by road or is held back here (freightAssign hubRoad/hubHeld);
+    // saves from before that field: its plants' totals, but only when the hub itself is over capacity
+    plants: plants, shared: shared, primary: primary, roadShare: h.hubRoad !== undefined ? h.hubRoad : util > 1 && w ? road / w : 0, heldShare: h.hubHeld !== undefined ? h.hubHeld : util > 1 && w ? held / w : 0, sweet: util >= .6 && util <= .85 };
 };
 Game.prototype.linkInfo = function (co) {
   var c = this.cos[co], self = this; return (c.links || []).map(function (l, i) { var u = (c.linkUtil || [])[i]; if (u === undefined) { var A = self.buildings[l[0]], Bb = self.buildings[l[1]]; u = ((A.hubLoad || 0) / self.hubCap(A) + (Bb.hubLoad || 0) / self.hubCap(Bb)) / 2; }
     return { a: l[0], b: l[1], flow: (c.linkFlow || [])[i] || 0, cap: (c.linkCap || [])[i] || 0, util: u, price: frPhi(Math.min(1, u)) }; });
 };
 // value of one more hub level (kept for callers of the old name): what the freight assignment saves a month with it
-Game.prototype.hubUpgradeGain = function (co, h) { if (this.canUpgrade(h) === 'max') return 0; return Math.max(0, (this.cos[co].netCost || 0) - this.netSim(co, { upg: h.id }, 4).cost - B[h.type].up * this.upMult(co, h.type)); };
+Game.prototype.hubUpgradeGain = function (co, h) { if (this.canUpgrade(h) === 'max') return 0; return Math.max(0, this.netSim(co, null, 4).cost - this.netSim(co, { upg: h.id }, 4).cost - B[h.type].up * this.upMult(co, h.type)); };
 Game.prototype.autoChain = function (co, P, hurdleMo, floor) {
   var c = this.cos[co], self = this, x = this.aiCtx(co), bills = [];
   for (var g in x.buyP) { var q = Math.max(c.bought[g] || 0, x.need[g] || 0); if (q > .5) bills.push({ g: g, v: q * x.buyP[g] }); } // bought, or called for and short
@@ -2298,8 +2305,12 @@ Game.prototype.siteNet = function (co, i, g) {
   var v = this.siteNetRaw(co, i, g); C.m.set(ck, v); return v;
 };
 Game.prototype.siteNetRaw = function (co, i, g) {
-  var best = (this.mkt[g].world || this.mkt[g].p) * .97 - SHIPW[g] * (this.portRoute(co, i).w);
-  for (var t = 0; t < this.towns.length; t++) { var r = this.route(co, i, this.towns[t].tile), p = this.localPrice(g, t); if (r.d <= 3) p *= 1 + LOCAL_BONUS; var n = p - SHIPW[g] * r.w; if (n > best) best = n; }
+  // one route per town (ports are towns: the best port comes from the same routes, as portRoute would find it)
+  var T = this.towns.length, rw = this._snw || (this._snw = new Float64Array(T)), rd = this._snd || (this._snd = new Int16Array(T)), ports = this.ports(), pw = 20;
+  for (var t = 0; t < T; t++) { var r = this.route(co, i, this.towns[t].tile); rw[t] = r.w; rd[t] = r.d; }
+  for (var k = 0; k < ports.length; k++) if (k === 0 || rw[ports[k]] < pw) pw = rw[ports[k]];
+  var best = (this.mkt[g].world || this.mkt[g].p) * .97 - SHIPW[g] * (ports.length ? pw : 20);
+  for (var t2 = 0; t2 < T; t2++) { var p = this.localPrice(g, t2); if (rd[t2] <= 3) p *= 1 + LOCAL_BONUS; var n = p - SHIPW[g] * rw[t2]; if (n > best) best = n; }
   return best;
 };
 Game.prototype.portRoute = function (co, i) { var self = this, best = null; this.ports().forEach(function (pid) { var r = self.route(co, i, self.towns[pid].tile); if (!best || r.w < best.w) best = r; }); return best || { w: 20 }; };
@@ -2372,7 +2383,7 @@ Game.prototype.report = function () {
 
 
 // ---------- save / load ----------
-var SKIP_CO = { hubs: 1, links: 1, reach: 1, nearHub: 1, linkOk: 1, _routes: 1, _rv: 1, tun: 1, tunHub: 1, net: 1, _netDirty: 1, _netSig: 1, _hubSig: 1 };
+var SKIP_CO = { hubs: 1, links: 1, reach: 1, nearHub: 1, linkOk: 1, _routes: 1, _rv: 1, tun: 1, tunHub: 1, net: 1, _netDirty: 1, _netSig: 1, _hubSig: 1, _flowAt: 1 };
 Game.prototype.serialize = function () {
   var self = this;
   var cos = this.cos.map(function (c) { var o = {}; for (var k in c) if (!SKIP_CO[k] && typeof c[k] !== 'function' && !ArrayBuffer.isView(c[k])) o[k] = c[k]; return o; });
@@ -2778,13 +2789,23 @@ Game.prototype.plan = function (co, region, budget, op, focus, expand) {
 // on the site that would share the most of its plants, a new hub that links both ends of a full corridor (a parallel path), and a
 // level on the smaller end of a full link. gain = the month's network cost now minus with the change (held-back output, road
 // overflow, utilization price), less the upkeep it adds. Computed once per month and network version, filtered by region.
-var NET_GROW = 1.12, NET_ITER = 2, NET_HUB_BASE = 4, NET_HUB_PER = 6; // NET_ITER: assignment passes per priced option (warm-started from this month)
+var NET_GROW = 1.12, NET_ITER = 2, NET_HUB_BASE = 4, NET_HUB_PER = 6; // NET_ITER: assignment passes per priced option (warm-started from this month;
+// a priced new hub starts with plants of its own, econ.js FR_COLD, so two passes price it within a few % of thirty)
+// NET_HELD_W: the share of held-back output a fix recovers that the brain counts as gain. Measured on 14 forks (review/logi2/fixval.js):
+// the freight part of a predicted gain is about right (x0.96), but held-back value comes back as profit at about a third of what the
+// assignment counts (half of it is headroom at NET_GROW that has not arrived yet, and recovered output sells at falling prices)
+var NET_HELD_W = .6;
+// NET_RANK_MO: fixes are ranked by what they earn over this many months less their cost, not by gain per dollar: one fix is taken per
+// pricing, and ranking by ratio picked a $300M level-1 hub (60 units) over a level that adds two or three times the capacity and pays
+// back as fast, so fast-growing networks fell behind (whole games: 300-800% loads, a third of output held back)
+var NET_RANK_MO = 24;
 Game.prototype.netOptions = function (co, region) {
   var c = this.cos[co], key = this.month, cache = this._nopt || (this._nopt = []), self = this; // on the game: never saved
   var all = cache[co], peak = 0; (c.hubs || []).forEach(function (h) { peak = Math.max(peak, h.hubUtil || 0); }); (c.linkUtil || []).forEach(function (u) { peak = Math.max(peak, u); });
   // nothing worth doing last time and the congestion has not grown: look again only every few months (the pricing is not free)
   // and at most every other month (staggered by company): the pricing runs the whole network once per candidate
-  if (all && all.key !== key && ((all.idle && peak < all.peak + .05 && key - all.key < 4) || (key + co) % 2)) return region === null || region === undefined ? { key: key, list: [], hot: all.hot } : { key: key, list: [], hot: all.hot };
+  // (every month while some hub is past what its roads can take, i.e. output is being held back now)
+  if (all && all.key !== key && ((all.idle && peak < all.peak + .05 && key - all.key < 4) || ((key + co) % 2 && peak < 1 + FR_SPILL))) return region === null || region === undefined ? { key: key, list: [], hot: all.hot } : { key: key, list: [], hot: all.hot };
   if (!all || all.key !== key) {
     all = cache[co] = { key: key, list: [], hot: null, peak: peak };
     if (c.hubs && c.hubs.length && c.netCost !== undefined) {
@@ -2822,9 +2843,9 @@ Game.prototype.netOptions = function (co, region) {
         // priced at freight a little above today's (NET_GROW: the plants keep coming, so the fix is valued with some headroom)
         // keepOver: a fix is paid for by the congestion it relieves; hexes beyond range stay as they are (bringing far plants into
         // range is the network-expansion planner's business), which keeps the brain from carpeting the map with small hubs
-        var memo = { pf: {}, keepOver: 1 }, memoA = { pf: memo.pf, keepOver: 1 }, base = this.netSim(co, null, NET_ITER, NET_GROW, memo).cost; // memoA: specs with one hub more
-        mods.forEach(function (m) { var r = self.netSim(co, m.mod, NET_ITER, NET_GROW, m.mod.add >= 0 ? memoA : memo); m.gain = base - r.cost - m.up; m.lostAfter = r.lost; });
-        all.list = mods.filter(function (m) { return m.gain > 1e-3; }).sort(function (a, b) { return b.gain / b.cost - a.gain / a.cost; });
+        var memo = { pf: {}, keepOver: 1 }, memoA = { pf: memo.pf, keepOver: 1 }, R0 = this.netSim(co, null, NET_ITER, NET_GROW, memo), base = R0.cost; // memoA: specs with one hub more
+        mods.forEach(function (m) { var r = self.netSim(co, m.mod, NET_ITER, NET_GROW, m.mod.add >= 0 ? memoA : memo); m.dLost = R0.lost - r.lost; m.gain = base - r.cost - m.up - (1 - NET_HELD_W) * Math.max(0, m.dLost); m.lostAfter = r.lost; });
+        all.mods = mods; all.list = mods.filter(function (m) { return m.gain > 1e-3; }).sort(function (a, b) { return (b.gain * NET_RANK_MO - b.cost) - (a.gain * NET_RANK_MO - a.cost); });
         all.idle = !all.list.length || all.list[0].gain * 24 / all.list[0].cost < .3; // nothing near any hurdle
         // one network fix a month: once one is taken the others were priced against the old network
         all.list.forEach(function (m) { var r0 = m.run; m.run = function () { all.list = []; all.done = 1; r0(); }; });
@@ -2994,7 +3015,7 @@ Game.prototype.ports = function () {
 };
 Game.prototype.nearestTownId = function (i) { if (!this._ntc) { this._ntc = new Int16Array(NT).fill(-1); } if (this._ntc[i] < 0) { var t = this.nearestTown(i); this._ntc[i] = t ? t.id : 0; } return this._ntc[i]; };
 // own-network freight rate multiplier from freight tech (Autonomous Freight, Logistics AI, Electric Semis)
-Game.prototype.ffOf = function (co) { var c = this.cos[co]; return (c.tech.m_logai ? .36 : c.tech.m_freight ? .6 : 1) * this.fx(co).freight; };
+Game.prototype.ffOf = function (co) { var F = this.fx(co); if (F._ff === undefined) { var c = this.cos[co]; F._ff = (c.tech.m_logai ? .36 : c.tech.m_freight ? .6 : 1) * F.freight; } return F._ff; }; // kept on the effects object: rebuilt whenever a tech changes
 // per-unit-weight route cost from tile a to tile b for company co, split into what you pay yourself and what you pay a rival network.
 // The own-network part is priced by this month's freight assignment (freightAssign): c.net.M is the utilization price along the
 // cheapest path from the hub serving a to where b is delivered (economies of scale below the sweet spot, steep congestion near
@@ -3043,10 +3064,20 @@ Game.prototype.netSpec = function (co, mod, scale, memo) { // memo: reuse plant 
     var e = { a: a, b: b, len: Math.max(1, dd), cap: LINK_CAP[Math.min(hs[a].lvl, hs[b].lvl) - 1] * fr * (hs[a].tun && hs[b].tun ? LINK_TUN : 1), ida: hs[a].id, idb: hs[b].id };
     S.adj[a].push(S.edges.length); S.adj[b].push(S.edges.length); S.edges.push(e);
   });
-  // last mile: each town is reached from the hubs that cover it (or, outside every range, the nearest by excess)
-  var dk = new Int16Array(H);
-  S.last = []; for (var t = 0; t < T; t++) { var tt = this.towns[t].tile, raw = 99; for (var k = 0; k < H; k++) { dk[k] = hdist(hs[k].tile, tt); var r = dk[k] - hs[k].R; if (r < raw) raw = r; } var L = [], rm = Math.max(0, raw); for (var k2 = 0; k2 < H; k2++) if (dk[k2] - hs[k2].R <= rm) L.push([k2, FR_ACCESS * dk[k2]]); S.last.push(L); }
-  S.lastBy = hs.map(function () { return []; }); S.last.forEach(function (L, t) { L.forEach(function (z) { S.lastBy[z[0]].push([t, z[1]]); }); });
+  // last mile: a town is reached from each hub that covers it or is the nearest by excess among the hubs built up to and including it
+  // (hubs are listed oldest first), so a new hub only ever adds last miles: one that brings a town into range must not force that
+  // town's freight through its own small links. Price: FR_ACCESS per hex, plus the road rate for the hexes past the hub's range
+  // beyond the town's own excess (S.rm: hexes past the nearest coverage, which route() charges as road outside the network).
+  // Entries: [hub, free length, price], in hex-equivalents.
+  var dk = new Int16Array(H), Rr = ROAD / Math.max(.05, S.ff);
+  // flat arrays: town t's last miles are entries lmOff[t] .. lmOff[t + 1] - 1 of lmK (hub), lmL (free length), lmP (price)
+  S.rm = new Float64Array(T); var lmOff = S.lmOff = new Int32Array(T + 1), lmK = [], lmL = [], lmP = [];
+  for (var t = 0; t < T; t++) { var tt = this.towns[t].tile, raw = 99; for (var k = 0; k < H; k++) { dk[k] = hdist(hs[k].tile, tt); var r = dk[k] - hs[k].R; if (r < raw) raw = r; }
+    var rm = memo && memo.rm && memo.keepOver ? memo.rm[t] : Math.max(0, raw); S.rm[t] = rm; // keepOver: the brain prices relief, not new coverage
+    lmOff[t] = lmK.length;
+    for (var k2 = 0, pm = 99; k2 < H; k2++) { var ex = dk[k2] - hs[k2].R; pm = Math.min(pm, ex); if (ex <= Math.max(0, pm)) { lmK.push(k2); lmL.push(FR_ACCESS * dk[k2]); lmP.push(FR_ACCESS * dk[k2] + (Rr - FR_ACCESS) * Math.max(0, ex - rm)); } } }
+  lmOff[T] = lmK.length; S.lmK = Int32Array.from(lmK); S.lmL = Float64Array.from(lmL); S.lmP = Float64Array.from(lmP);
+  if (memo && memo.keepOver && !memo.rm) memo.rm = S.rm;
   // hops from HQ for internal freight (a Loop-linked hub counts as one hop at most, cheaper with better tunnels)
   var hq = -1; hs.forEach(function (h, k) { if (h.hq) hq = k; }); if (hq < 0 && H) hq = 0;
   var hop = new Int16Array(H).fill(-1); if (H) { hop[hq] = 0; var q = [hq]; while (q.length) { var u = q.shift(); S.adj[u].forEach(function (ei) { var E = S.edges[ei], v = E.a === u ? E.b : E.a; if (hop[v] < 0) { hop[v] = hop[u] + 1; q.push(v); } }); } }
@@ -3064,6 +3095,10 @@ Game.prototype.netSpec = function (co, mod, scale, memo) { // memo: reuse plant 
   // where goods go and come from: own users and makers (by hub, from the assignment), last month's sales by town, purchases by source
   var ports = this.ports(), hqT = H ? hs[hq].tile : 0, port = ports[0]; ports.forEach(function (p) { if (hdist(self.towns[p].tile, hqT) < hdist(self.towns[port].tile, hqT)) port = p; });
   var home = this.nearestTownId(hqT), node = function (key) { return H + (key === 'w' || key === null || key === undefined || key === 'null' ? port : +key); };
+  // noM: priced variants (the brain, the hub tip) need no route-price matrix. flow0: last month's link loads as the starting trunk
+  // (edges between the same two hubs), so the assignment skips its free-flow pass
+  S.noM = !!(mod || memo);
+  if (c._flowAt) { var f0 = new Float64Array(S.edges.length), any0 = false; S.edges.forEach(function (e, i) { var v = c._flowAt.get(e.ida * 65536 + e.idb); if (v > 0) { f0[i] = v * (scale || 1); any0 = true; } }); if (any0) S.flow0 = f0; }
   S.sink = {}; S.src = {};
   if (memo && memo.sink && memo.H === H) { S.sink = memo.sink; S.src = memo.src; return S; }
   FR_GOODS.forEach(function (g) {
@@ -3092,7 +3127,7 @@ function frPaths(S, h, ecost, dist, pred, order) {
     if (done[u] || bu > dist[u]) continue; done[u] = 1; order[n++] = u;
     var A = S.adj[u]; for (var k = 0; k < A.length; k++) { var E = S.edges[A[k]], v = E.a === u ? E.b : E.a; if (done[v]) continue; var nd = bu + ecost[A[k]] + FR_HANDLE * .25; if (nd < dist[v]) { dist[v] = nd; pred[v] = A[k]; push(v, nd); } }
   }
-  for (var t = 0; t < S.T; t++) { var LL = S.last[t], tn = H + t; for (var j = 0; j < LL.length; j++) { var nt = dist[LL[j][0]] + LL[j][1]; if (nt < dist[tn]) { dist[tn] = nt; pred[tn] = -2 - LL[j][0]; } } if (dist[tn] < 1e17) order[n++] = tn; }
+  var lo = S.lmOff, lk = S.lmK, lp = S.lmP; for (var t = 0; t < S.T; t++) { var tn = H + t; for (var j = lo[t], je = lo[t + 1]; j < je; j++) { var nt = dist[lk[j]] + lp[j]; if (nt < dist[tn]) { dist[tn] = nt; pred[tn] = -2 - lk[j]; } } if (dist[tn] < 1e17) order[n++] = tn; }
   for (var r2 = n; r2 < NN; r2++) order[r2] = -1;
 }
 // one month's assignment on a network spec; returns everything applyNet needs and the monthly cost of the network ($M)
@@ -3103,12 +3138,14 @@ Game.prototype.netSolve = function (S, iters) {
   // start from last month's split where it still applies (warm start: few passes are enough), else the nearest hub
   var warm = false, x = P.map(function (p) { var s = new Float64Array(p.cand.length), bi = 0, tot = 0, sh = p.b.frShare; for (var k = 1; k < p.cand.length; k++) if (p.acc[k] < p.acc[bi]) bi = k;
     if (sh && sh.length && p.cand.length > 1) for (var j = 0; j < sh.length; j++) { var hk = S.idx[sh[j][0]], ci = hk === undefined ? -1 : p.cand.indexOf(hk); if (ci >= 0) { s[ci] += sh[j][1]; tot += sh[j][1]; } }
+    p.cold = tot > .5 && p.cand.some(function (hk) { return !sh.some(function (z) { return S.idx[z[0]] === hk; }); }); // a hub new to it (just built, or priced)
     if (tot > .5) { warm = true; for (var k2 = 0; k2 < s.length; k2++) s[k2] /= tot; } else if (p.cand.length) { s.fill(0); s[bi] = 1; } return s; });
   // path buffers, reused across solves of the same size (kept on the game, never saved)
   var BF = this._frBuf || (this._frBuf = {}), bk = H + ':' + NN, bb = BF[bk];
   if (!bb) { bb = BF[bk] = { dist: [], pred: [], order: [] }; for (var h = 0; h < H; h++) { bb.dist.push(new Float64Array(NN)); bb.pred.push(new Int32Array(NN)); bb.order.push(new Int32Array(NN)); } }
   var dist = bb.dist, pred = bb.pred, order = bb.order;
-  var ecost = new Float64Array(nE), od = new Float64Array(H * NN), aux = new Float64Array(nE), load = R.load, flow = R.flow;
+  if (!bb.od) { bb.od = new Float64Array(H * NN); bb.len = new Float64Array(H * NN); bb.pr = new Float64Array(H * NN); }
+  var ecost = new Float64Array(nE), od = bb.od, aux = new Float64Array(nE), load = R.load, flow = R.flow;
   var goods = FR_GOODS.filter(function (g) { return P.some(function (p) { return (p.out && p.out[g]) || (p.inp && p.inp[g]); }); }), G = goods.length;
   var gix = {}; goods.forEach(function (g, i) { gix[g] = i; });
   P.forEach(function (pl) { pl.go = []; pl.gi = []; for (var g in (pl.out || {})) if (gix[g] !== undefined) pl.go.push([gix[g], pl.out[g]]); for (var g2 in (pl.inp || {})) if (gix[g2] !== undefined) pl.gi.push([gix[g2], pl.inp[g2]]); });
@@ -3146,9 +3183,14 @@ Game.prototype.netSolve = function (S, iters) {
     if (u > 1) { var rd = Math.min(1, FR_SPILL / (u - 1)); c0 += (1 - 1 / u) * (rd * pl.ovR + (1 - rd) * pl.ovV); } for (var j = 0; j < pl.go.length; j++) t += pl.go[j][1] * Tout[pl.go[j][0] * H + hk]; for (var j2 = 0; j2 < pl.gi.length; j2++) t += pl.gi[j2][1] * Tin[pl.gi[j2][0] * H + hk]; return c0 + (pl.m > 0 ? t / pl.m : 0); };
   var loads = function () { load.fill(0); for (var p = 0; p < P.length; p++) { var pl = P[p], s = x[p]; for (var k = 0; k < pl.cand.length; k++) load[pl.cand[k]] += s[k] * pl.m; } };
   var multi = P.some(function (pl) { return pl.cand.length > 1 && pl.m > 0; }), n = warm ? 2 : 0;
-  aggregate(); paths(); trunk(flow);
+  aggregate(); if (S.flow0 && iters >= 2) flow.set(S.flow0); else { paths(); trunk(flow); } // warm trunk: last month's link loads
   for (var it = 1; it < iters; it++) {
     paths(); expect();
+    // a hub the warm start knows nothing of (just built, or one the brain or the hub tip is pricing) starts empty: let the plants
+    // that can use it find their split first, with steps of their own (cheap: no paths), so two passes price it about as 6 do
+    if (it === 1 && warm && multi) for (var ic = 0; ic < FR_COLD; ic++) { var stc = 1 / (ic + 2), anyC = false;
+      for (var pc = 0; pc < P.length; pc++) { var plc = P[pc]; if (!plc.cold || !(plc.m > 0)) continue; anyC = true; var bic = 0, bcc = 1e18; for (var kc = 0; kc < plc.cand.length; kc++) { var ccc = pcost(plc, kc); if (ccc < bcc) { bcc = ccc; bic = kc; } } var sc = x[pc]; for (var kc2 = 0; kc2 < sc.length; kc2++) sc[kc2] += ((kc2 === bic ? 1 : 0) - sc[kc2]) * stc; }
+      if (!anyC) break; loads(); }
     // hub split: several cheap passes at fixed trunk costs (successive averages over best responses), then the trunk follows
     for (var ip = 0; multi && ip < FR_INNER; ip++) { var step = 1 / (++n + 1);
       for (var p = 0; p < P.length; p++) { var pl = P[p]; if (pl.cand.length < 2 || !(pl.m > 0)) continue; var bi = 0, bc = 1e18; for (var k = 0; k < pl.cand.length; k++) { var cc = pcost(pl, k); if (cc < bc) { bc = cc; bi = k; } } var s = x[p]; for (var k2 = 0; k2 < s.length; k2++) s[k2] += ((k2 === bi ? 1 : 0) - s[k2]) * step; }
@@ -3162,35 +3204,41 @@ Game.prototype.netSolve = function (S, iters) {
   for (var h4 = 0; h4 < H; h4++) { var u = load[h4] / S.cap[h4]; phH[h4] = frPhi(Math.min(1, u)); ovH[h4] = u > 1 ? 1 - 1 / u : 0; rdH[h4] = u > 1 ? Math.min(1, FR_SPILL / (u - 1)) : 1; }
   for (var e2 = 0; e2 < nE; e2++) { var v = flow[e2] / E[e2].cap, o = v > 1 ? 1 - 1 / v : 0; phE[e2] = frPhi(Math.min(1, v)); prE[e2] = (1 - o) * phE[e2] + o * Rr; }
   // along each hub's cheapest-path tree: free length and price (with road for link overflow) to every node
-  var len = new Float64Array(H * NN), pr = new Float64Array(H * NN);
+  var len = S.noM ? bb.len : new Float64Array(H * NN), pr = S.noM ? bb.pr : new Float64Array(H * NN); // pooled when nothing keeps them
   for (var h5 = 0; h5 < H; h5++) { var ord = order[h5], pd = pred[h5]; for (var oi = 0; oi < NN; oi++) { var nd = ord[oi]; if (nd < 0) break; var pe = pd[nd], at = h5 * NN;
     if (pe === -1) { len[at + nd] = 0; pr[at + nd] = 0; }
-    else if (pe <= -2) { var fh = -2 - pe, lm = 0; S.last[nd - H].forEach(function (z) { if (z[0] === fh) lm = z[1]; }); len[at + nd] = len[at + fh] + lm; pr[at + nd] = pr[at + fh] + lm; }
+    else if (pe <= -2) { var fh = -2 - pe, lm = 0, lp = 0; for (var j7 = S.lmOff[nd - H], j7e = S.lmOff[nd - H + 1]; j7 < j7e; j7++) if (S.lmK[j7] === fh) { lm = S.lmL[j7]; lp = S.lmP[j7]; break; } len[at + nd] = len[at + fh] + lm; pr[at + nd] = pr[at + fh] + lp; }
     else { var Ed = E[pe], from = Ed.a === nd ? Ed.b : Ed.a; len[at + nd] = len[at + from] + Ed.len; pr[at + nd] = pr[at + from] + Ed.len * prE[pe]; } } }
-  R.phH = phH; R.ovH = ovH; R.phE = phE; R.len = len; R.pr = pr;
+  R.phH = phH; R.ovH = ovH; R.rdH = rdH; R.phE = phE; R.len = len; R.pr = pr;
   // route price multiplier from hub h to node n
-  var M2 = new Float32Array(H * NN); for (var h6 = 0; h6 < H; h6++) for (var n6 = 0; n6 < NN; n6++) M2[h6 * NN + n6] = (FR_HANDLE * phH[h6] + pr[h6 * NN + n6]) / (FR_HANDLE + len[h6 * NN + n6]); R.M = M2;
+  if (!S.noM) { var M2 = new Float32Array(H * NN); for (var h6 = 0; h6 < H; h6++) for (var n6 = 0; n6 < NN; n6++) M2[h6 * NN + n6] = (FR_HANDLE * phH[h6] + pr[h6 * NN + n6]) / (FR_HANDLE + len[h6 * NN + n6]); R.M = M2; } else { R.len = R.pr = null; }
   // per plant: hub split, overflow (road or held back), price multiplier on internal freight, hops, haul; and the network's cost
   var Eo = function (D, h, arr) { var s = 0; for (var j = 0; j < D.length; j++) s += D[j][1] * arr[h * NN + D[j][0]]; return s; };
+  // the road past the nearest coverage to each town (route() charges it outside the network): part of what the network costs, so a
+  // hub that brings a town into range shows the saving, and one that leaves a town's last mile as it was shows none
+  var rmC = new Float64Array(NN); for (var t7 = 0; t7 < S.T; t7++) rmC[H + t7] = Rr * S.rm[t7];
   var Do2 = [], Di2 = [], eo = new Float64Array(G), ei = new Float64Array(G); // eo/ei: shares of a good sold / bought outside (route-priced)
   dists(); for (var gi2 = 0; gi2 < G; gi2++) { Do2.push(DO[gi2]); Di2.push(DI[gi2]); var I2 = Math.min(Mg[gi2], Ug[gi2]); eo[gi2] = Mg[gi2] > 0 ? (Mg[gi2] - I2) / Mg[gi2] : 0; ei[gi2] = Ug[gi2] > 0 ? (Ug[gi2] - I2) / Ug[gi2] : 0; }
+  var rmO = new Float64Array(G), rmI = new Float64Array(G); for (var g7 = 0; g7 < G; g7++) { rmO[g7] = Eo(Do2[g7], 0, rmC); rmI[g7] = Eo(Di2[g7], 0, rmC); } // the same from every hub
   var cost = 0, lost = 0, roadC = 0;
   R.pl = P.map(function (pl, p) {
-    var s = x[p], om = 0, omR = 0, kap = 0, haul = 0, hops = 0, num = 0, sh = [], best = 0, ext = 0; // num: price paid along the trunk, hex-equivalents
+    var s = x[p], om = 0, omR = 0, kap = 0, haul = 0, hops = 0, num = 0, trS = 0, sh = [], best = 0, ext = 0; // num: price paid along the trunk, hex-equivalents; trS: its road past the last hub's range
     for (var je = 0; je < pl.go.length; je++) ext += pl.go[je][1] * eo[pl.go[je][0]]; for (var je2 = 0; je2 < pl.gi.length; je2++) ext += pl.gi[je2][1] * ei[pl.gi[je2][0]]; ext = pl.m > 0 ? ext / pl.m : 0;
-    for (var k = 0; k < pl.cand.length; k++) { if (!(s[k] > 1e-4)) continue; var hk = pl.cand[k], tl = 0, tp = 0;
-      for (var j = 0; j < pl.go.length; j++) { var D1 = Do2[pl.go[j][0]], q1 = pl.go[j][1]; tl += q1 * Eo(D1, hk, len); tp += q1 * Eo(D1, hk, pr); }
-      for (var j2 = 0; j2 < pl.gi.length; j2++) { var D2 = Di2[pl.gi[j2][0]], q3 = pl.gi[j2][1]; tl += q3 * Eo(D2, hk, len); tp += q3 * Eo(D2, hk, pr); }
-      if (pl.m > 0) { tl /= pl.m; tp /= pl.m; }
+    for (var k = 0; k < pl.cand.length; k++) { if (!(s[k] > 1e-4)) continue; var hk = pl.cand[k], tl = 0, tp = 0, tr = 0;
+      for (var j = 0; j < pl.go.length; j++) { var D1 = Do2[pl.go[j][0]], q1 = pl.go[j][1]; tl += q1 * Eo(D1, hk, len); tp += q1 * Eo(D1, hk, pr); tr += q1 * rmO[pl.go[j][0]]; }
+      for (var j2 = 0; j2 < pl.gi.length; j2++) { var D2 = Di2[pl.gi[j2][0]], q3 = pl.gi[j2][1]; tl += q3 * Eo(D2, hk, len); tp += q3 * Eo(D2, hk, pr); tr += q3 * rmI[pl.gi[j2][0]]; }
+      if (pl.m > 0) { tl /= pl.m; tp /= pl.m; tr /= pl.m; }
       var a0 = FR_ACCESS * pl.acc[k], free = a0 + FR_HANDLE + tl, paid = a0 + FR_HANDLE * phH[hk] + tp;
-      om += s[k] * ovH[hk]; omR += s[k] * ovH[hk] * rdH[hk]; kap += s[k] * paid / free; num += s[k] * (FR_HANDLE * phH[hk] + tp); haul += s[k] * (pl.acc[k] + tl); hops += s[k] * S.hopsE[hk];
+      om += s[k] * ovH[hk]; omR += s[k] * ovH[hk] * rdH[hk]; kap += s[k] * paid / free; num += s[k] * (FR_HANDLE * phH[hk] + tp + tr); trS += s[k] * tr; haul += s[k] * (pl.acc[k] + tl); hops += s[k] * S.hopsE[hk];
       sh.push([S.hs[hk].id, s[k]]); if (s[k] > s[best]) best = k; }
     // overflow: by road (up to what the roads take) when the plant's value added per unit pays for it, the rest held back
-    var roadPU = pl.w * ROAD * Math.max(1, haul), rs = om > 0 && roadPU < pl.va ? omR : 0, held = om - rs;
+    // (in the cost, road overflow pays the same road past the last hub's range as freight on the network does: relief moves freight off
+    // the road, not off that stretch; whether to send it by road at all is decided on the road haul alone, as the daily sim does)
+    var roadPU0 = pl.w * ROAD * Math.max(1, haul), roadPU = roadPU0 + ext * pl.w * S.ff * trS, rs = om > 0 && roadPU0 < pl.va ? omR : 0, held = om - rs;
     // what the network costs this plant a month, as the daily sim charges it: internal freight (value moved, hops from HQ,
     // hexes beyond range, at the utilization price), freight on what it sells and buys outside (weight x hexes x price), overflow
     cost += (1 - rs) * (pl.vm * S.ff * (.003 + .003 * hops + .05 * pl.over) * (kap || 1) + ext * pl.m * pl.w * S.ff * num) + pl.m * (rs * roadPU + held * Math.max(0, pl.va)); // road freight skips the network
-    roadC += pl.m * rs * roadPU; lost += pl.m * held * Math.max(0, pl.va);
+    roadC += pl.m * rs * roadPU0; lost += pl.m * held * Math.max(0, pl.va);
     return { b: pl.b, eff: 1 - held, road: rs, k: kap || 1, haul: Math.max(1, haul), hops: hops, share: sh, hub: pl.cand.length ? S.hs[pl.cand[best]].id : -1, m: pl.m };
   });
   R.cost = cost; R.lost = lost; R.roadC = roadC; R.x = x;
@@ -3203,13 +3251,19 @@ Game.prototype.freightAssign = function (co) {
   var R = this.netSim(co, null), S = R.S, self = this;
   R.pl.forEach(function (q) { var b = q.b; b.frEff = q.eff; b.frRoad = q.road; b.frK = q.k; b.frHaul = q.haul; b.frHops = q.hops; b.frShare = q.share; if (q.hub >= 0) b.hubId = q.hub; });
   c.hubEff = {}; c.netPhi = {};
-  (c.hubs || []).forEach(function (h) { var k = S.idx[h.id]; if (k === undefined) return; h.hubLoad = R.load[k]; h.hubUtil = R.load[k] / S.cap[k]; h.hubPhi = R.phH[k]; c.netPhi[h.id] = R.phH[k]; c.hubEff[h.id] = h.hubUtil > 1 ? 1 / h.hubUtil : 1; });
+  // per hub: the shares of the freight assigned to it that go by road or are held back at THIS hub (hubInfo); a plant's own
+  // frRoad/frEff mix all its hubs, so a hub with room would show the overflow of a full neighbour
+  var hW = new Float64Array(S.H), hR = new Float64Array(S.H), hHd = new Float64Array(S.H);
+  R.pl.forEach(function (q) { var ok = q.road > 0; q.share.forEach(function (z) { var k = S.idx[z[0]], w = z[1] * q.m, ov = R.ovH[k]; hW[k] += w; if (ov > 0) { var rd = ok ? R.rdH[k] : 0; hR[k] += w * ov * rd; hHd[k] += w * ov * (1 - rd); } }); });
+  (c.hubs || []).forEach(function (h) { var k = S.idx[h.id]; if (k === undefined) return; h.hubLoad = R.load[k]; h.hubUtil = R.load[k] / S.cap[k]; h.hubPhi = R.phH[k]; c.netPhi[h.id] = R.phH[k]; c.hubEff[h.id] = h.hubUtil > 1 ? 1 / h.hubUtil : 1;
+    h.hubRoad = hW[k] > 0 ? hR[k] / hW[k] : 0; h.hubHeld = hW[k] > 0 ? hHd[k] / hW[k] : 0; });
   // link loads, aligned with c.links (render and map3d draw c.links)
   var em = new Map(); S.edges.forEach(function (e, i) { em.set(e.ida * 65536 + e.idb, i); em.set(e.idb * 65536 + e.ida, i); });
   c.linkFlow = []; c.linkCap = []; c.linkUtil = [];
   (c.links || []).forEach(function (l) { var i = em.get(l[0] * 65536 + l[1]); var f = i === undefined ? 0 : R.flow[i], cp = i === undefined ? 1 : S.edges[i].cap; c.linkFlow.push(f); c.linkCap.push(cp); c.linkUtil.push(f / cp); });
   var ix = new Int32Array(this.buildings.length).fill(-1); for (var hid in S.idx) if (+hid >= 0) ix[+hid] = S.idx[hid];
   c.net = { idx: S.idx, ix: ix, H: S.H, NN: S.NN, M: R.M };
+  var fa = c._flowAt = new Map(); S.edges.forEach(function (e, i) { fa.set(e.ida * 65536 + e.idb, R.flow[i]); fa.set(e.idb * 65536 + e.ida, R.flow[i]); }); // next solve's warm trunk (never saved)
   c.netCost = R.cost; c.netLost = R.lost; c.netRoad = R.roadC; c._rv = -1; this.rver = (this.rver || 0) + 1; // tolls on this network repriced too
   return R;
 };
@@ -7526,7 +7580,7 @@ function hubRows(g, b, mine) {
   h += row('Land limit', 'L' + I.maxLvl + ' on ' + ter.toLowerCase() + (atMax ? ', reached' : ''), atMax && I.util > .85 ? 'amb' : '');
   h += row('Range · links', g.hubRange(b) + ' hex · ' + g.hubLink(b) + ' hex');
   h += row('Sites served', I.plants + (I.shared ? ' <small>' + (I.shared === I.plants ? 'all' : I.shared) + ' shared with other hubs</small>' : ''));
-  // overflow is this hub's only above 100% (hubInfo's shares are its plants' totals, which a full neighbour can cause)
+  // hubInfo's road and held shares are this hub's own overflow; shown only once the hub is past capacity
   if (I.util > 1 && I.roadShare > .005) h += '<div class="note' + (I.util > 1.1 ? ' bad' : '') + '">' + Math.round(I.roadShare * 100) + '% of its freight goes by road (+' + money(U.road) + '/mo)</div>';
   if (I.util > 1 && I.heldShare > .005) h += '<div class="note bad">' + Math.round(I.heldShare * 100) + '% of its plants\' output held back: hubs full</div>';
   if (U.list.length) {
@@ -7555,8 +7609,8 @@ function shipRows(g, b) {
   return h;
 }
 // hub placement: the site's land limit, and what a level-1 hub there would do to the network (econ.js netSim with mod.add), cached per tile
-// assignment passes for the tip: a new hub starts cold (its plants all at the new hub), so a few more passes than the monthly 3
-var HUB_TIP_ITER = 6;
+// assignment passes for the hub-placement tip (the sim warm-starts a new hub, so the monthly 3 are enough)
+var HUB_TIP_ITER = 3;
 function hubSiteInfo(g, i) {
   var key = g.month + '|' + g.ver + '|' + (g.cos[0].hubs || []).length, C = App._hsi; if (!C || C.k !== key) C = App._hsi = { k: key, t: {} };
   if (C.t[i]) return C.t[i];
