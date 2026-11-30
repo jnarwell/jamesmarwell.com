@@ -7689,7 +7689,7 @@ function act(a, arg) {
     case 'newdiv': App.newDiv = { region: +arg, cands: g.candidates(0, c.divs.length + g.month) }; break;
     case 'hire': p = arg.split(':'); var nd = App.newDiv; if (nd) { var d = g.createDivision(0, nd.region, nd.cands[+p[0]], p[1] || 'profit', App.focusGood, 1500); App.newDiv = null; if (d) toast('Division created: ' + g.regions[d.region].name, 'good'); } break;
     case 'dbudget': p = arg.split(':'); var dv = c.divs[+p[0]]; dv.budget = Math.max(0, dv.budget + (+p[1])); g.mark(g.regions[dv.region].name + ' budget ' + money(dv.budget), 'mgmt'); break;
-    case 'dmandate': p = arg.split(':'); var dm = c.divs[+p[0]]; if (p[1] === 'grow' && dm.mandate === 'grow') { var gl = GOODS.filter(function (x) { return x !== 'energy'; }); dm.good = gl[(gl.indexOf(dm.good) + 1) % gl.length]; } dm.mandate = p[1]; g.mark(g.regions[dm.region].name + ': ' + p[1], 'mgmt'); break;
+    case 'dmandate': p = arg.split(':'); var dm = c.divs[+p[0]]; if (p[1] === 'grow' && dm.mandate === 'grow') { var gl = GOODS.filter(function (x) { return x !== 'energy' && Object.keys(B).some(function (t) { return B[t].out && B[t].out[x] && g.unlocked(0, t); }); }); if (gl.length > 0) { dm.good = gl[(gl.indexOf(dm.good) + 1) % gl.length]; } } dm.mandate = p[1]; g.mark(g.regions[dm.region].name + ': ' + p[1], 'mgmt'); break;
     case 'reop': App.reop = { div: +arg, cands: g.candidates(0, g.month + 7 * (+arg + 1)) }; break;
     case 'rehire': p = arg.split(':'); if (App.reop) { g.replaceOperator(0, c.divs[App.reop.div], App.reop.cands[+p[0]]); App.reop = null; toast('New operator in place', 'good'); } break;
     case 'spin': var cash = g.spinOff(0, c.divs[+arg]); if (cash) toast('Listed for ' + money(cash), 'good'); break;
@@ -8714,6 +8714,6 @@ var Map3D = (function () {
 })();
 
 ;
-var MAP3D_FILES = ["models0.js","models1.js","models2.js","models3.js"];
+var MAP3D_FILES = ["models0.js","models1.js","models2.js","models3.js","models4.js","models5.js","kit.js","stages0.js","stages1.js"];
 </script>
 </body></html>
