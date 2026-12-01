@@ -1547,7 +1547,7 @@ var TECH = [
   { id: 'm_crews', tree: 'mgmt', branch: 'Management', tier: 0, name: 'Maintenance Crews', cost: 600, months: 6, req: [], fx: 'Auto-reconnect and auto-rebuild, only where the plant pays for it' },
   { id: 'm_lean', tree: 'mgmt', branch: 'Management', tier: 0, name: 'Lean Operations', cost: 1200, months: 9, req: [], fx: 'Upkeep −15%', eff: { up: { '*': .85 } } },
   { id: 'm_partner', tree: 'mgmt', branch: 'Management', tier: 0, name: 'Public Partnerships', cost: 1000, months: 6, req: [], fx: 'Spend to reduce Friction' },
-  { id: 'm_direct', tree: 'mgmt', branch: 'Management', tier: 1, name: 'Plant Directives', cost: 1600, months: 12, req: ['m_crews'], fx: 'Rules: auto-upgrade, auto-power, hub capacity; each clears a payback hurdle first' },
+  { id: 'm_direct', tree: 'mgmt', branch: 'Management', tier: 1, name: 'Plant Directives', cost: 1600, months: 12, req: ['m_crews'], fx: 'Rules: auto-upgrade, auto-power, Add freight capacity where it pays back; each clears a payback hurdle first' },
   { id: 'm_freight', tree: 'mgmt', branch: 'Management', tier: 1, name: 'Autonomous Freight', cost: 2000, months: 12, req: ['m_crews'], fx: 'Hub and link capacity ×1.6, transport −40%' },
   { id: 'm_dividend', tree: 'mgmt', branch: 'Management', tier: 1, name: 'Abundance Dividend', cost: 800, months: 6, req: ['t_human'], fx: 'Pay towns where humanoids work' },
   { id: 'm_kaizen', tree: 'mgmt', branch: 'Management', tier: 1, name: 'Continuous Improvement', cost: 1800, months: 12, req: ['m_lean'], fx: 'Upgrades cost 25% less' },
@@ -1601,6 +1601,7 @@ function fmtB(m) {
 ;
 // ===================== ABUNDANCE II — simulation (no DOM) =====================
 'use strict';
+function lcGood(goodId) { return String(GNAME[goodId]).replace(/\b[A-Z][a-z]+\b/g, function (w) { return w.toLowerCase(); }); }
 function Game(opts) {
   opts = opts || {};
   this.difficulty = opts.difficulty || (typeof AI_DEFAULT_LEVEL !== 'undefined' ? AI_DEFAULT_LEVEL : 3); // rival brain level 1-5 (brain.js)
@@ -2227,7 +2228,7 @@ Game.prototype.autoChain = function (co, P, hurdleMo, floor) {
   for (var k = 0; k < Math.min(2, bills.length); k++) {
     var g2 = bills[k].g, best = null;
     MAKERS[g2].forEach(function (t) { if (!self.unlocked(co, t) || B[t].mega) return; var i = self.bestSite(co, t, null); if (i < 0) return; var cost = self.costAt(co, t, i), v = self.aiValue(co, t, i, 1, P, x, false).gain, pm = v > 0 ? cost / v : Infinity; if (!best || pm < best.pm) best = { t: t, i: i, cost: cost, pm: pm }; });
-    if (best && best.pm <= hurdleMo && c.cash - best.cost >= floor) { this.place(co, best.t, best.i); this.alog(co, 'Planner', 'Built ' + this.placeName(best.t, best.i) + ' for the ' + GNAME[g2].toLowerCase() + ' you buy ($' + fmtB(bills[k].v) + '/mo): payback ' + Math.round(best.pm) + ' months', best.cost, 'chain'); return; }
+    if (best && best.pm <= hurdleMo && c.cash - best.cost >= floor) { this.place(co, best.t, best.i); this.alog(co, 'Planner', 'Built ' + this.placeName(best.t, best.i) + ' for the ' + lcGood(g2) + ' you buy ($' + fmtB(bills[k].v) + '/mo): payback ' + Math.round(best.pm) + ' months', best.cost, 'chain'); return; }
   }
 };
 Game.prototype.planPower = function (co, region, floor) {
@@ -2468,7 +2469,7 @@ Game.prototype.acceptOffer = function (id) {
   var c = this.cos[0], o = (c.offers || []).filter(function (x) { return x.id === id; })[0]; if (!o) return false;
   c.offers = c.offers.filter(function (x) { return x !== o; }); c.contracts = c.contracts || [];
   c.contracts.push({ town: o.town === undefined ? 0 : o.town, good: o.good, qty: o.qty, months: o.months, left: o.months, price: o.price, buyer: o.buyer, start: this.month, end: this.month + o.months, delivered: 0, missed: 0 });
-  this.mark('Contract: ' + o.qty + ' ' + GNAME[o.good].toLowerCase() + '/mo to ' + o.buyer); this.moment(0, 'good', 2, 'Signs supply deal with ' + o.buyer); return true;
+  this.mark('Contract: ' + o.qty + ' ' + lcGood(o.good) + '/mo to ' + o.buyer); this.moment(0, 'good', 2, 'Signs supply deal with ' + o.buyer); return true;
 };
 Game.prototype.declineOffer = function (id) { var c = this.cos[0]; c.offers = (c.offers || []).filter(function (x) { return x.id !== id; }); };
 Game.prototype.committed = function (co, g) { var c = this.cos[co]; return (c.contracts || []).reduce(function (a, x) { return a + (!x.done && x.good === g ? x.qty / 30 : 0); }, 0); }; // about a day of deliveries held back
@@ -3298,7 +3299,7 @@ Game.prototype.produceDay = function (co, dt) {
   var pw = 0, pn = 0; for (var kp = 0; kp < bs.length; kp++) { var bp = bs[kp]; if ((bp.prog < 1 && (bp.connected || B[bp.type].hub)) || bp.upg > 0) { pw += PRIO_W[(bp.prio || 0) + 2]; pn++; } }
   var pnorm = pn ? pn / pw : 1;
   for (var k = 0; k < bs.length; k++) {
-    var b = bs[k], tw = this.towns[this.nearestTownId(b.tile)], sp = (1 + c.partners * .2) / (1 + tw.friction * 1.5) * dt * F.build * PRIO_W[(b.prio || 0) + 2] * pnorm;
+    var b = bs[k], tw = this.towns[this.nearestTownId(b.tile)], sp = (1 + c.partners * .2) / (1 + tw.friction * 1.5) * dt * F.build * PRIO_W[(b.prio || 0) + 2] * pnorm * ((c.cheat && c.cheat.build) || 1); // c.cheat: debug multipliers (cheats.js), player only
     if (b.prog < 1) {
       if (!b.connected && !B[b.type].hub) continue;
       b.prog = Math.min(1, b.prog + sp / Math.max(1, B[b.type].months));
@@ -3371,7 +3372,7 @@ Game.prototype.produceDay = function (co, dt) {
   // research
   var labs = 0; for (var lb = 0; lb < bs.length; lb++) { var LB = bs[lb]; if (B[LB.type].research && LB.prog >= 1 && LB.connected) labs += B[LB.type].research * LB.lvl * (LB.eff || 0) * F.research; }
   c.labBoost = Math.min(2, labs);
-  var boost = 1 + Math.min(1, (c.made.compute || 0) / 200) + c.labBoost;
+  var boost = (1 + Math.min(1, (c.made.compute || 0) / 200) + c.labBoost) * ((c.cheat && c.cheat.research) || 1); // c.cheat.research: debug multiplier (cheats.js)
   for (var id in c.techProg) {
     c.techProg[id] += boost / TECHS[id].months * dt;
     if (c.techProg[id] >= 1) {
@@ -7848,6 +7849,7 @@ function bindInput() {
     if (Story.key(e)) return;
     if (App.mode !== 'play') { if (e.key === 'Enter' && App.mode === 'title') { if (document.activeElement && document.activeElement.id === 'coIn') $('#go').click(); else if ($('#cont')) $('#cont').click(); else $('#go').click(); } return; }
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    if (typeof Cheats !== 'undefined' && Cheats.key(e)) return;
     var k = e.key.toLowerCase(), code = e.code || '';
     if (App.cfm) { if (e.key === 'Enter') { e.preventDefault(); confirmClose(true); } else if (e.key === 'Escape') confirmClose(false); return; }
     if (e.key === 'F1') { e.preventDefault(); if ($('#help').classList.contains('hidden')) showHelp(); else closeHelp(); return; }
@@ -8768,6 +8770,64 @@ var Map3D = (function () {
   function settled() { return st.state === 'ready' ? App.R === st.r3d || !want() : st.state !== 'loading'; }
   function info() { return { state: st.state, why: st.why, active: App.R && App.R.is3D ? '3d' : '2d', loadMs: st.loadMs, stats: App.R && App.R.frameStats ? App.R.frameStats() : null }; }
   return { boot: boot, load: load, toggle: toggle, fail: fail, settled: settled, info: info, use2d: use2d, use3d: use3d, label: label, st: st };
+})();
+
+;
+// ===================== ABUNDANCE II — debug cheats (UI only; the sim reads c.cheat multipliers) =====================
+// Toggle with the ` key (backquote), or open the game with ?cheats in the address. Everything here acts on the
+// player's company only. Using any cheat marks the save as cheated (g.cheated) and logs it.
+var Cheats = (function () {
+  var el = null, BUILD = [1, 10, 100], RES = [1, 10, 100];
+  function g() { return App.g; }
+  function c() { return App.g.cos[0]; }
+  function used(what) { var G = g(); G.cheated = true; G.mark('Cheat: ' + what, 'mgmt'); render(); }
+  function mult(k) { var ch = c().cheat || {}; return ch[k] || 1; }
+  function cycle(k, list) { var ch = c().cheat || (c().cheat = {}); var i = list.indexOf(ch[k] || 1); ch[k] = list[(i + 1) % list.length]; if (ch[k] === 1) delete ch[k]; used(k + ' speed x' + (ch[k] || 1)); }
+  var ACTS = {
+    cash1: function () { c().cash += 1000; used('+$1B'); },
+    cash10: function () { c().cash += 10000; used('+$10B'); },
+    cash100: function () { c().cash += 100000; used('+$100B'); },
+    build: function () { cycle('build', BUILD); },
+    finish: function () { // leave a sliver so the normal daily step completes them and fires the usual events
+      var n = 0; g().buildings.forEach(function (b) { if (!b.alive || b.co !== 0) return; if (b.prog < 1) { b.prog = Math.max(b.prog, .9999); b.connected = true; n++; } else if (b.upg > 0) { b.upg = Math.max(b.upg, .9999); n++; } });
+      used('finish ' + n + ' construction projects'); },
+    research: function () { cycle('research', RES); },
+    resnow: function () { var tp = c().techProg, n = 0; for (var id in tp) { tp[id] = Math.max(tp[id], .9999); n++; } used('finish ' + n + ' research projects'); },
+    year: function () { skip(12); },
+    five: function () { skip(60); }
+  };
+  function skip(months) {
+    var G = g(); for (var m = 0; m < months && !G.over; m++) { G.step(1); G.events.length = 0; }
+    used('skip ' + months + ' months');
+  }
+  function btn(act, label, title) { return '<button data-cheat="' + act + '" title="' + title + '">' + label + '</button>'; }
+  function render() {
+    if (!el) return;
+    el.innerHTML = '<div class="ch-h">Cheats <span>` to close</span></div>' +
+      '<div class="ch-r"><b>Cash</b>' + btn('cash1', '+$1B', 'Add $1B') + btn('cash10', '+$10B', 'Add $10B') + btn('cash100', '+$100B', 'Add $100B') + '</div>' +
+      '<div class="ch-r"><b>Build</b>' + btn('build', '×' + mult('build'), 'Construction and upgrade speed') + btn('finish', 'Finish all', 'Complete everything under construction or upgrading by tomorrow') + '</div>' +
+      '<div class="ch-r"><b>Research</b>' + btn('research', '×' + mult('research'), 'Research speed') + btn('resnow', 'Finish now', 'Complete current research by tomorrow') + '</div>' +
+      '<div class="ch-r"><b>Time</b>' + btn('year', '+1 year', 'Simulate 12 months now') + btn('five', '+5 years', 'Simulate 60 months now') + '</div>' +
+      (g() && g().cheated ? '<div class="ch-n">This save is marked as cheated.</div>' : '');
+  }
+  function toggle(force) {
+    if (!el) {
+      el = document.createElement('div'); el.id = 'cheats'; el.className = 'hidden'; document.body.appendChild(el);
+      el.addEventListener('click', function (e) { var b = e.target.closest('[data-cheat]'); if (b && App.g && ACTS[b.dataset.cheat]) ACTS[b.dataset.cheat](); });
+      var st = document.createElement('style');
+      st.textContent = '#cheats{position:fixed;left:470px;bottom:104px;z-index:60;background:rgba(14,18,24,.94);border:1px solid #c9a13b;border-radius:4px;padding:6px 8px;font:12px Oxanium,sans-serif;color:#e8e4d8;min-width:250px}' +
+        '#cheats.hidden{display:none}#cheats .ch-h{font-weight:700;color:#f0c75a;margin-bottom:4px;display:flex;justify-content:space-between}#cheats .ch-h span{font-weight:400;color:#8a8577}' +
+        '#cheats .ch-r{display:flex;align-items:center;gap:4px;margin:3px 0}#cheats .ch-r b{width:62px;font-weight:600;color:#bdb6a4}' +
+        '#cheats button{background:#262c36;color:#e8e4d8;border:1px solid #3d4552;border-radius:3px;padding:2px 7px;cursor:pointer;font:inherit}#cheats button:hover{border-color:#c9a13b}' +
+        '#cheats .ch-n{color:#d98c5f;margin-top:4px;font-size:11px}';
+      document.head.appendChild(st);
+    }
+    var show = force === undefined ? el.classList.contains('hidden') : force;
+    el.classList.toggle('hidden', !show); if (show) render();
+  }
+  function key(e) { if (e.key === '`' && App.mode === 'play') { e.preventDefault(); toggle(); return true; } return false; }
+  if (/[?&]cheats\b/.test(location.search)) window.addEventListener('load', function () { var t = setInterval(function () { if (App.mode === 'play') { clearInterval(t); toggle(true); } }, 500); });
+  return { toggle: toggle, key: key, acts: ACTS };
 })();
 
 ;
