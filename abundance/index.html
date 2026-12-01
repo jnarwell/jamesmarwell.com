@@ -2122,10 +2122,10 @@ Game.prototype.townsMonth = function () {
   }
 };
 Game.prototype.presence = function (co, tw) { var n = 0; for (var k = 0; k < this.buildings.length; k++) { var b = this.buildings[k]; if (b.alive && b.co === co && hdist(b.tile, tw.tile) <= 4) n++; } return n * .5; };
-Game.prototype.unrest = function (tw, co) {
+Game.prototype.unrest = function (tw, co, force) {
   var c = this.cos[co], s = tw.sentiment, clarity = !!c.tech.m_clarity;
   tw.unrestCD = 3; tw.friction = Math.min(1.2, tw.friction + (clarity ? .5 : .35)); tw.lastProtest = this.month;
-  var kind = s < 12 && this.rng() < .5 ? 'sabotage' : s < 25 && this.rng() < .6 ? 'strike' : 'protest';
+  var kind = force || (s < 12 && this.rng() < .5 ? 'sabotage' : s < 25 && this.rng() < .6 ? 'strike' : 'protest');
   var targets = this.buildings.filter(function (b) { return b.alive && b.co === co && b.prog >= 1 && b.type !== 'hq' && hdist(b.tile, tw.tile) <= 6; });
   var tgt = targets.length ? targets[Math.floor(this.rng() * targets.length)] : null;
   tw.history.push({ m: this.month, what: kind, co: co });
@@ -2362,7 +2362,7 @@ Game.prototype.keepPlaying = function () { this.over = false; this.endless = tru
 Game.prototype.report = function () {
   var c = this.cos[0], h = c.hist, self = this, L = [];
   var d = this.date();
-  L.push('ABUNDANCE II run report: ' + c.name + ', ' + (START_YEAR) + '–' + d.y + ' (' + this.month + ' months), seed ' + this.seed);
+  L.push('ABUNDANCE II run report: ' + c.name + ', ' + (START_YEAR) + '–' + d.y + ' (' + this.month + ' months), seed ' + this.seed + (this.cheated === true ? '. Cheated run (' + (this.cheatLog ? this.cheatLog.length : 0) + ' cheats used)' : ''));
   L.push('Net worth $' + fmtB(this.netWorth(0)) + ' (peak $' + fmtB(c.peakNW) + '), valuation $' + fmtB(c.valuation) + ', stake ' + (c.stake * 100).toFixed(1) + '%, cash $' + fmtB(c.cash) + ', debt $' + fmtB(c.debt));
   L.push('Rivals: ' + this.cos.slice(1).map(function (r) { return r.name + (r.alive ? ' $' + fmtB(self.netWorth(r.id)) : ' (acquired)'); }).join(', '));
   L.push('');
@@ -2391,12 +2391,12 @@ Game.prototype.serialize = function () {
   // non-integers keep 6 significant digits: halves the save (22 goods of monthly and daily history) at no visible cost
   var rnd = function (k, v) { return typeof v === 'number' && v % 1 !== 0 && isFinite(v) ? +v.toPrecision(6) : v; };
   return JSON.stringify({ v: 2, seed: this.seed, name: this.name, t: this.t, month: this.month, over: this.over, endless: this.endless, marsSeen: this.marsSeen, result: this.result, endWhy: this.endWhy,
-    markers: this.markers, log: this.log.slice(-60), buildings: this.buildings, towns: this.towns, cos: cos, mkt: this.mkt, hist: this.hist, popRef: this.popRef, day: this.day, nodes: this.nodes, dhist: this.dhist, contracts: this.contracts || [], extra: this.extra || {} }, rnd);
+    markers: this.markers, log: this.log.slice(-60), buildings: this.buildings, towns: this.towns, cos: cos, mkt: this.mkt, hist: this.hist, popRef: this.popRef, day: this.day, nodes: this.nodes, dhist: this.dhist, contracts: this.contracts || [], extra: this.extra || {}, cheated: this.cheated, cheatLog: this.cheatLog }, rnd);
 };
 Game.load = function (str) {
   var d = JSON.parse(str); if (!d || d.v !== 2) return null; if (d.day === undefined) d.day = monthStartDay(d.month);
   var g = new Game({ seed: d.seed, name: d.name });
-  ['t', 'month', 'over', 'endless', 'marsSeen', 'result', 'endWhy', 'markers', 'log', 'buildings', 'towns', 'mkt', 'hist', 'contracts', 'extra', 'popRef', 'day', 'nodes', 'dhist'].forEach(function (k) { if (d[k] !== undefined) g[k] = d[k]; });
+  ['t', 'month', 'over', 'endless', 'marsSeen', 'result', 'endWhy', 'markers', 'log', 'buildings', 'towns', 'mkt', 'hist', 'contracts', 'extra', 'popRef', 'day', 'nodes', 'dhist', 'cheated', 'cheatLog'].forEach(function (k) { if (d[k] !== undefined) g[k] = d[k]; });
   g.cos.forEach(function (c, i) { var s = d.cos[i]; for (var k in s) c[k] = s[k]; });
   g.rng = mulberry32((d.seed ^ (d.month * 2654435761)) >>> 0);
   g.bld.fill(-1); g.buildings.forEach(function (b, i) { if (b.alive) g.bld[b.tile] = i; });
@@ -2498,6 +2498,180 @@ Game.prototype.processQueue = function (co) {
 function splitWhy(s) { s = String(s || ''); var k = s.indexOf(': '); return k > 0 ? [s.slice(0, k), s.slice(k + 2)] : [s, '']; }
 Game.prototype.alog = function (co, who, text, cost, rule, why) { if (co !== 0) return; var c = this.cos[0], sw = splitWhy(text); c.autoLog = c.autoLog || []; c.autoLog.push({ m: this.month, who: who, text: sw[0], why: why || sw[1], rule: rule || '', cost: cost || 0 }); if (c.autoLog.length > 200) c.autoLog.splice(0, c.autoLog.length - 200); };
 Game.prototype.replaceOperator = function (co, d, op) { var c = this.cos[co]; c.cash -= d.op.salary * 6; d.op = op; this.mark(this.regions[d.region].name + ': ' + op.name + ' takes over', 'mgmt'); };
+
+// =============== debug cheats: one entry point for the cheat panel (cheats.js) and for tests ===============
+// g.cheat(op, arg, opt) returns true when it changed something. Every successful call marks the game as cheated for good
+// (g.cheated, saved) and appends { m, op, arg } to g.cheatLog. Unknown ops, and ops that did nothing, return false and
+// mark nothing. Each op is one function in CHEAT_OPS: (g, arg, opt) -> true when it acted. They act on the player's
+// company (g.cos[0]) unless the op names another. Cheats never change a rule while they are off.
+var CHEAT_OPS = {};
+CHEAT_OPS.cash = function (g, arg, opt) { var v = +arg; if (!isFinite(v) || v === 0) return false; g.cos[0].cash += v; return true; }; // add arg $M to the player's cash (may be negative)
+CHEAT_OPS.build = function (g, arg, opt) { var v = +arg; if (v !== 1 && v !== 10 && v !== 100) return false; var c = g.cos[0]; if (!c.cheat) c.cheat = {}; var ch = c.cheat; if (v === 1) delete ch.build; else ch.build = v; return true; }; // construction speed multiplier 1, 10 or 100 (c.cheat.build)
+CHEAT_OPS.research = function (g, arg, opt) { var v = +arg; if (v !== 1 && v !== 10 && v !== 100) return false; var c = g.cos[0]; if (!c.cheat) c.cheat = {}; var ch = c.cheat; if (v === 1) delete ch.research; else ch.research = v; return true; }; // research speed multiplier 1, 10 or 100 (c.cheat.research)
+CHEAT_OPS.finish = function (g, arg, opt) { var n = 0; for (var i = 0; i < g.buildings.length; i++) { var b = g.buildings[i]; if (!b.alive || b.co !== 0) continue; if (b.prog < 1) { b.prog = Math.max(b.prog, .9999); b.connected = true; n++; } else if (b.upg > 0) { b.upg = Math.max(b.upg, .9999); n++; } } return n > 0; }; // all construction and upgrades to .9999 (done tomorrow)
+CHEAT_OPS.finishResearch = function (g, arg, opt) { var tp = g.cos[0].techProg; var count = 0; for (var id in tp) { tp[id] = Math.max(tp[id], .9999); count++; } return count > 0; }; // all funded research to .9999
+CHEAT_OPS.tech = function (g, arg, opt) {
+  var c = g.cos[0];
+  var ids = [];
+  if (arg === 'all') {
+    for (var id in TECHS) {
+      if (TECHS.hasOwnProperty(id)) ids.push(id);
+    }
+  } else if (arg === 'available') {
+    for (var id in TECHS) {
+      if (TECHS.hasOwnProperty(id) && g.techAvailable(0, id)) ids.push(id);
+    }
+  } else if (TECHS[arg]) {
+    ids = [arg];
+  } else {
+    ids = [];
+  }
+  var granted = 0;
+  for (var i = 0; i < ids.length; i++) {
+    var id = ids[i];
+    if (!c.tech[id]) {
+      delete c.techProg[id];
+      c.tech[id] = 1;
+      granted++;
+    }
+  }
+  if (granted === 0) return false;
+  g.techChanged();
+  g.recompute();
+  return true;
+}; // grant a tech id, 'available' (everything researchable now) or 'all'
+CHEAT_OPS.momentum = function (g, arg, opt) { var v = +arg; if (!isFinite(v)) return false; g.cos[0].momentum = clamp(v, 0, 100); return true; }; // set the player's momentum, clamped 0-100
+CHEAT_OPS.skip = function (g, arg, opt) {
+  var n = Math.floor(+arg);
+  if (!(n > 0)) return false;
+  var c = g.cos[0];
+  var autopilot = opt.autopilot;
+  var p0;
+  if (autopilot) {
+    p0 = c.persona;
+    c.persona = { style: 'builder', comp: 5, pace: 1, level: 5 };
+  }
+  for (var i = 0; i < n; i++) {
+    if (g.over) g.keepPlaying();
+    if (autopilot) g.aiMonth(0);
+    g.step(1);
+  }
+  if (autopilot) {
+    if (p0 === undefined) delete c.persona;
+    else c.persona = p0;
+  }
+  return true;
+}; // step arg months; opt.autopilot: the level-5 brain plays the player
+CHEAT_OPS.spawn = function (g, arg, opt) {
+  if (typeof arg !== 'object' || arg === null) return false;
+  if (B[arg.type] === undefined) return false;
+  if (arg.type === 'hq') return false;
+  var n = Math.floor(+arg.n);
+  if (n < 1 || n > 500) return false;
+  var hq = null;
+  for (var i = 0; i < g.buildings.length; i++) {
+    var b = g.buildings[i];
+    if (b.co === 0 && b.type === 'hq') {
+      hq = b;
+      break;
+    }
+  }
+  if (!hq) return false;
+  var hqTile = hq.tile;
+  var tiles = [];
+  for (var i = 0; i < NT; i++) {
+    var res = g.canBuild(0, arg.type, i);
+    if (res === '' || res === 'cash') {
+      tiles.push(i);
+    }
+  }
+  tiles.sort(function (a, b) {
+    return hdist(a, hqTile) - hdist(b, hqTile);
+  });
+  var placed = 0;
+  for (var i = 0; i < tiles.length; i++) {
+    var t = tiles[i];
+    var res = g.canBuild(0, arg.type, t);
+    if (res !== '' && res !== 'cash') continue;
+    var b = g.place(0, arg.type, t, true);
+    if (b) {
+      placed++;
+      if (placed >= n) break;
+    }
+  }
+  return placed > 0;
+}; // arg { type, n }: n finished plants of a type nearest the HQ
+CHEAT_OPS.rival = function (g, arg, opt) {
+  if (!arg || arg.co === 0) return false;
+  var c = g.cos[arg.co];
+  if (!c) return false;
+  if (arg.op === 'kill') {
+    if (!c.alive) return false;
+    c.alive = false;
+    g.recompute();
+    return true;
+  }
+  if (arg.op === 'revive') {
+    if (c.alive) return false;
+    c.alive = true;
+    g.recompute();
+    return true;
+  }
+  if (arg.op === 'cash') {
+    var v = +arg.amt;
+    if (!isFinite(v) || v === 0) return false;
+    c.cash += v;
+    return true;
+  }
+  return false;
+}; // arg { co, op: 'kill' | 'revive' | 'cash', amt }
+CHEAT_OPS.event = function (g, arg, opt) {
+  if (!arg) return false;
+  var tw = g.towns[arg.town];
+  if (!tw) return false;
+  if (arg.kind !== 'protest' && arg.kind !== 'strike' && arg.kind !== 'sabotage') return false;
+  g.unrest(tw, 0, arg.kind);
+  return true;
+}; // arg { kind: 'protest' | 'strike' | 'sabotage', town }
+CHEAT_OPS.hubsMax = function (g, arg, opt) {
+  var n = 0;
+  var i;
+  var b;
+  for (i = 0; i < g.buildings.length; i++) {
+    b = g.buildings[i];
+    if (!b.alive || b.co !== 0 || b.type === 'hq' || !B[b.type].hub || b.prog < 1) continue;
+    var m = g.hubMaxLvl(b);
+    if (b.lvl < m) {
+      b.lvl = m;
+      b.upg = 0;
+      n++;
+    }
+  }
+  if (n > 0) g.recompute();
+  return n > 0;
+}; // every finished player hub to its max level (g.hubMaxLvl)
+CHEAT_OPS.levelUp = function (g, arg, opt) {
+  var n = 0;
+  var i = 0;
+  for (i = 0; i < g.buildings.length; i++) {
+    var b = g.buildings[i];
+    if (b.alive && b.co === 0 && b.prog >= 1 && b.upg === 0 && !B[b.type].mega) {
+      var m = B[b.type].hub ? g.hubMaxLvl(b) : 5;
+      if (b.lvl < m) {
+        b.lvl += 1;
+        n++;
+      }
+    }
+  }
+  if (n > 0) g.recompute();
+  return n > 0;
+}; // +1 level on every finished, upgradable player building
+Game.prototype.cheat = function (op, arg, opt) {
+  var f = Object.prototype.hasOwnProperty.call(CHEAT_OPS, op) ? CHEAT_OPS[op] : null;
+  if (!f || f(this, arg, opt || {}) !== true) return false;
+  this.cheated = true; (this.cheatLog = this.cheatLog || []).push({ m: this.month, op: op, arg: arg });
+  return true;
+};
 
 ;
 // ===================== ABUNDANCE II — the planner ("brain") for rivals and division operators =====================
@@ -7256,7 +7430,7 @@ SAVE.tips = SAVE.tips || {}; if (SAVE.calm === undefined && window.matchMedia &&
 var App = { g: null, R: null, mode: 'title', paused: true, speed: 1, tool: null, hover: -1, sel: -1, mouse: [0, 0], drag: null, nwShown: 0, sheet: null, tab: {}, board: false, focusGood: 'chips' };
 var SPEEDS = [0, .08, .2, .5, 1.2];
 var SAVE_KEY = 'abundance2.save';
-function saveGame(quiet) { if (App.attract || !App.g || App.mode === 'title') return; try { localStorage.setItem(SAVE_KEY, App.g.serialize()); localStorage.setItem(SAVE_KEY + '.meta', JSON.stringify({ name: App.g.cos[0].name, month: App.g.month, over: !!App.g.over && !App.g.endless, why: App.g.endWhy || '' })); if (!quiet) toast('Saved', 'good'); } catch (e) { if (!quiet) toast('Could not save in this browser', 'bad'); } }
+function saveGame(quiet) { if (App.attract || !App.g || App.mode === 'title') return; try { localStorage.setItem(SAVE_KEY, App.g.serialize()); localStorage.setItem(SAVE_KEY + '.meta', JSON.stringify({ name: App.g.cos[0].name, month: App.g.month, over: !!App.g.over && !App.g.endless, why: App.g.endWhy || '', cheated: !!App.g.cheated })); if (!quiet) toast('Saved', 'good'); } catch (e) { if (!quiet) toast('Could not save in this browser', 'bad'); } }
 function saveMeta() { try { return JSON.parse(localStorage.getItem(SAVE_KEY + '.meta')) || null; } catch (e) { return null; } }
 function hasSave() { var m = saveMeta(); if (m && m.why === 'ousted') return false; try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } }
 function loadGame() { try { var g = Game.load(localStorage.getItem(SAVE_KEY)); if (!g) return false; App.g = g; App.R._fitted = false; App.R.bind(g); App.R.resize(); resetUI(); App.nwShown = g.netWorth(0); App.attract = false; App.endShown = !!g.over; App.mode = 'play'; App.paused = true; App.speed = 1; Story.reset(g); $('#screen').classList.add('hidden'); $('#ui').classList.remove('hidden'); buildPalette(); updateSpeed(); $('#ticker').innerHTML = ''; closeSheet(); var hq = g.buildings[0].tile; App.R.cam.x = wx(hq); App.R.cam.y = wy(hq); App.R.cam.s = App.R.fitS * 2; App.R.clampCam(); ticker('Welcome back. ' + MONTHS[g.date().m] + ' ' + g.date().y + ', paused.', 0, 1); if (g.over && !g.endless && g.result) { App.endShown = true; showEnd(true); } return true; } catch (e) { console.error(e); return false; } }
@@ -7911,7 +8085,7 @@ function showTitle() {
   screen('<div class="title"><div class="logo">Abundance<span class="lgII">II</span></div><div class="tag">It is 2036. Every bet paid off.<br>Build what comes next.</div>' +
     '<label class="name">Your company <input id="coIn" maxlength="18" value="' + esc(SAVE.name || 'Helion') + '"></label>' +
     '<div class="diff"><span>Rivals</span>' + ['Sleepy', 'Casual', 'Sharp', 'Ruthless', 'Relentless'].map(function (n, i) { return '<button class="mini' + ((SAVE.diff || 3) === i + 1 ? ' on' : '') + '" data-diff="' + (i + 1) + '" data-tip="Rival planning level ' + (i + 1) + ' of 5' + (i === 2 ? ' (default)' : '') + '">' + n + '</button>'; }).join('') + '</div>' +
-    '<div class="btns center">' + (hasSave() ? '<button class="big" id="cont">Continue ' + esc((saveMeta() || {}).name || '') + '</button><button id="go">New run</button>' : '<button class="big" id="go">Begin</button>') + '</div>' +
+    '<div class="btns center">' + (hasSave() ? '<button class="big" id="cont">Continue ' + esc((saveMeta() || {}).name || '') + ((saveMeta() || {}).cheated ? ' <small>(Cheated run)</small>' : '') + '</button><button id="go">New run</button>' : '<button class="big" id="go">Begin</button>') + '</div>' +
     (SAVE.best ? '<div class="sub">Best founder net worth: ' + money(SAVE.best) + ', ' + SAVE.runs + ' runs</div>' : '<div class="sub">Pause any time with Space. Drag or two-finger swipe to pan, pinch to zoom.</div>') +
     '<div class="tfoot"><div id="ttip"><kbd>Tip</kbd><span></span></div>' + Story.soundRow('sndTitle') + '</div></div>');
   Story.titleTips(); Story.bindSound($('#sndTitle'));
@@ -7933,7 +8107,7 @@ function showEnd(fromLoad) {
   App.mode = 'end'; $('#ui').classList.add('hidden'); var hqT = g.buildings[0].tile; App.R.cam.s = App.R.fitS * 1.6; App.R.cam.x = wx(hqT) - App.R.vw * .18 / App.R.cam.s; App.R.cam.y = wy(hqT); App.R.clampCam();
   var head = r.why === 'mars' ? c.name + ' reached Mars' : r.why === 'ousted' ? 'The board has thanked you for your service' : '2066. The future arrived.';
   Story.close(true);
-  screen('<div class="end p4">' + Story.endHTML(g, head) +
+  screen('<div class="end p4">' + Story.endHTML(g, head) + (g.cheated ? '<div class="sub">Cheated run: ' + (g.cheatLog ? g.cheatLog.length : 0) + ' cheats used</div>' : '') +
     '<div class="btns center">' + (r.why !== 'ousted' ? '<button class="big" id="keep">Keep playing</button>' : '') + '<button id="copyR">Copy run report</button><button id="again">New run</button></div></div>');
   Story.histograph(g); Snd.play(r.why === 'ousted' ? 'warn' : 'good');
   if ($('#keep')) $('#keep').onclick = function () { g.keepPlaying(); App.endShown = false; App.mode = 'play'; App.paused = true; updateSpeed(); $('#screen').classList.add('hidden'); $('#ui').classList.remove('hidden'); };
@@ -8773,61 +8947,213 @@ var Map3D = (function () {
 })();
 
 ;
-// ===================== ABUNDANCE II — debug cheats (UI only; the sim reads c.cheat multipliers) =====================
-// Toggle with the ` key (backquote), or open the game with ?cheats in the address. Everything here acts on the
-// player's company only. Using any cheat marks the save as cheated (g.cheated) and logs it.
+// ===================== ABUNDANCE II — debug cheats panel (dev only) =====================
+// Shown only when the game is opened with ?cheats or the dev setting (SAVE.dev) is on; then the ` key (backquote) toggles
+// it. Every button calls the sim's cheat API, g.cheat(op, arg, opt) (src/sim.js, CHEAT_OPS), which marks the save as
+// cheated for good and logs the call; the panel only adds a 'Cheat:' marker for the timeline. Skips run in chunks, one
+// month per animation frame, with a progress line; Esc stops at the next month boundary.
 var Cheats = (function () {
-  var el = null, BUILD = [1, 10, 100], RES = [1, 10, 100];
+  var el = null, MULTS = [1, 10, 100], run = null;
   function g() { return App.g; }
   function c() { return App.g.cos[0]; }
-  function used(what) { var G = g(); G.cheated = true; G.mark('Cheat: ' + what, 'mgmt'); render(); }
+  function enabled() { return /[?&]cheats\b/.test(location.search) || !!SAVE.dev; }
+  // call one cheat op; on success add a timeline marker; always re-render
+  function call(op, arg, what, opt) { var G = g(); if (!G || run) return false; var ok = G.cheat(op, arg, opt) === true; if (ok) G.mark('Cheat: ' + what, 'mgmt'); render(); return ok; }
   function mult(k) { var ch = c().cheat || {}; return ch[k] || 1; }
-  function cycle(k, list) { var ch = c().cheat || (c().cheat = {}); var i = list.indexOf(ch[k] || 1); ch[k] = list[(i + 1) % list.length]; if (ch[k] === 1) delete ch[k]; used(k + ' speed x' + (ch[k] || 1)); }
+  function nextMult(k) { return MULTS[(MULTS.indexOf(mult(k)) + 1) % MULTS.length]; }
   var ACTS = {
-    cash1: function () { c().cash += 1000; used('+$1B'); },
-    cash10: function () { c().cash += 10000; used('+$10B'); },
-    cash100: function () { c().cash += 100000; used('+$100B'); },
-    build: function () { cycle('build', BUILD); },
-    finish: function () { // leave a sliver so the normal daily step completes them and fires the usual events
-      var n = 0; g().buildings.forEach(function (b) { if (!b.alive || b.co !== 0) return; if (b.prog < 1) { b.prog = Math.max(b.prog, .9999); b.connected = true; n++; } else if (b.upg > 0) { b.upg = Math.max(b.upg, .9999); n++; } });
-      used('finish ' + n + ' construction projects'); },
-    research: function () { cycle('research', RES); },
-    resnow: function () { var tp = c().techProg, n = 0; for (var id in tp) { tp[id] = Math.max(tp[id], .9999); n++; } used('finish ' + n + ' research projects'); },
-    year: function () { skip(12); },
-    five: function () { skip(60); }
+    cash1: function () { call('cash', 1000, '+$1B'); },
+    cash10: function () { call('cash', 10000, '+$10B'); },
+    cash100: function () { call('cash', 100000, '+$100B'); },
+    build: function () { var v = nextMult('build'); call('build', v, 'build speed x' + v); },
+    finish: function () { call('finish', null, 'finish construction'); },
+    research: function () { var v = nextMult('research'); call('research', v, 'research speed x' + v); },
+    resnow: function () { call('finishResearch', null, 'finish research'); },
+    year: function () { skip(12, false); },
+    five: function () { skip(60, false); }
   };
-  function skip(months) {
-    var G = g(); for (var m = 0; m < months && !G.over; m++) { G.step(1); G.events.length = 0; }
-    used('skip ' + months + ' months');
+
+  // ---- chunked skip: skip(months, autopilot, label) ----
+  // One month per animation frame through CHEAT_OPS.skip; the first month goes through g.cheat so the game is marked and
+  // logged once, and that log entry's arg is set to the months actually simulated when the skip ends. Events are drained
+  // each frame: headlines go to the ticker, nothing opens a window.
+  function skip(months, autopilot, label) {
+    var G = g(); months = Math.floor(months); if (!G || run || !(months > 0)) return false;
+    run = { left: months, total: months, done: 0, auto: !!autopilot, label: label || ('skip ' + months + ' months'), stop: false, entry: null };
+    App.paused = true; if (typeof updateSpeed === 'function') updateSpeed();
+    requestAnimationFrame(chunk); render(); return true;
   }
-  function btn(act, label, title) { return '<button data-cheat="' + act + '" title="' + title + '">' + label + '</button>'; }
+  function drain(G) {
+    for (var k = 0; k < G.events.length; k++) { var e = G.events[k]; if (e.type === 'headline' && e.text && e.co === 0) ticker(e.text, e.co, e.tone); }
+    G.events.length = 0;
+  }
+  function chunk() {
+    var G = g(); if (!run) return;
+    if (!G || run.stop || run.left <= 0) { end(G); return; }
+    var opt = { autopilot: run.auto };
+    if (run.done === 0) { if (G.cheat('skip', 1, opt) === true) run.entry = G.cheatLog[G.cheatLog.length - 1]; }
+    else CHEAT_OPS.skip(G, 1, opt);
+    run.done++; run.left--; drain(G);
+    if (run.entry) run.entry.arg = run.done;
+    progress(G); requestAnimationFrame(chunk);
+  }
+  function end(G) {
+    var r = run; run = null;
+    if (G && r.done > 0) { G.mark('Cheat: ' + r.label + (r.done < r.total ? ' (stopped after ' + r.done + ')' : ''), 'mgmt'); if (typeof saveGame === 'function') saveGame(true); }
+    render();
+  }
+  function progress(G) {
+    var p = el && el.querySelector('.ch-run'); if (!p) return;
+    var d = G.date(); p.textContent = 'Simulating ' + d.y + ' ' + MONTHS[d.m] + ', ' + run.done + ' of ' + run.total + ' months, Esc to stop';
+  }
+
+
+  // ---- era jumps (filled by a task): function rowEra() returns the row's HTML; ACTS entries go right below it ----
+  var ERAS = [2041, 2051, 2061, 2071, 2086];
+  function rowEra() { var body = ''; for (var i = 0; i < ERAS.length; i++) { body += btn('era' + ERAS[i], String(ERAS[i]), 'Autopilot to January ' + ERAS[i]); } return row('Era', body); }
+  ERAS.forEach(function (y) { ACTS['era' + y] = function () { var m = (y - START_YEAR) * 12 - g().month; if (m > 0) { skip(m, true, 'autopilot to ' + y); } }; });
+
+
+  // ---- stress (filled by a task) ----
+  function stressType() {
+    if (App.tool && B[App.tool] && App.tool !== 'hq') return App.tool;
+    var t = (App.sel >= 0) ? App.sel : App.hover;
+    if (t < 0 || g().bld[t] < 0) return null;
+    var b = g().buildings[g().bld[t]];
+    if (!b || b.type === 'hq') return null;
+    return b.type;
+  }
+  function rowStress() {
+    return row('Stress', btn('spawn50', '+50 plants', 'Spawn 50 of selected type') + btn('hubsmax', 'Hubs max', 'Set all hubs to max level') + btn('levelup', '+1 level', 'Increase all levels by 1'));
+  }
+  ACTS.spawn50 = function() { var t = stressType(); if (t) call('spawn', { type: t, n: 50 }, 'spawn 50 ' + B[t].name); };
+  ACTS.hubsmax = function() { call('hubsMax', null, 'hubs to max level'); };
+  ACTS.levelup = function() { call('levelUp', null, '+1 level on everything'); };
+
+
+  // ---- rivals (filled by a task) ----
+  function rowRival() {
+    var cos = g().cos;
+    if (cos.length <= 1) return '';
+    var rows = [];
+    for (var i = 1; i <= cos.length - 1; i++) {
+      var r = cos[i];
+      var first = r.alive ? btn('rkill' + i, 'Kill', 'Kill this rival') : btn('rrev' + i, 'Revive', 'Revive this rival');
+      rows.push(row(esc(r.name), first + btn('rcash' + i, '+$100B', 'Give this rival $100B')));
+    }
+    return rows.join('');
+  }
+  [1, 2].forEach(function (i) {
+    ACTS['rkill' + i] = function () { call('rival', { co: i, op: 'kill' }, 'kill ' + g().cos[i].name); };
+    ACTS['rrev' + i] = function () { call('rival', { co: i, op: 'revive' }, 'revive ' + g().cos[i].name); };
+    ACTS['rcash' + i] = function () { call('rival', { co: i, op: 'cash', amt: 100000 }, '+$100B to ' + g().cos[i].name); };
+  });
+
+
+  // ---- force an event at the selected town (filled by a task) ----
+  function selTown() { var t = App.sel; if (t >= 0 && g().townAt[t] >= 0) return g().townAt[t]; return -1; }
+  function rowEvent() { var t = selTown(); if (t < 0) return row('Event', '<span class="ch-d">Select a town</span>'); return row('Event', '<span class="ch-d">' + esc(g().towns[t].name) + '</span>' + btn('evProtest', 'Protest', 'Trigger a protest') + btn('evStrike', 'Strike', 'Trigger a strike') + btn('evSabotage', 'Sabotage', 'Trigger sabotage')); }
+  ACTS.evProtest = function() { var t = selTown(); if (t >= 0) call('event', { kind: 'protest', town: t }, 'protest at ' + g().towns[t].name); };
+  ACTS.evStrike = function() { var t = selTown(); if (t >= 0) call('event', { kind: 'strike', town: t }, 'strike at ' + g().towns[t].name); };
+  ACTS.evSabotage = function() { var t = selTown(); if (t >= 0) call('event', { kind: 'sabotage', town: t }, 'sabotage at ' + g().towns[t].name); };
+
+
+  // ---- save file load and download (filled by a task) ----
+  function rowSave() { return row('Save', btn('savedl', 'Download', 'Download this save as a file') + btn('saveld', 'Load file', 'Load a save file')); }
+  ACTS.savedl = function () {
+    var G = g();
+    var url = URL.createObjectURL(new Blob([G.serialize()], { type: 'application/json' }));
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'abundance2-' + String(G.cos[0].name).replace(/[^A-Za-z0-9]+/g, '_') + '-' + G.date().y + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  };
+  ACTS.saveld = function () {
+    var inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = '.json,application/json';
+    inp.onchange = function () { var f = inp.files && inp.files[0]; if (!f) return; var rd = new FileReader(); rd.onload = function () { var text = String(rd.result); try { if (!Game.load(text)) { toast('Not an Abundance II save', 'bad'); return; } } catch (e) { toast('Not an Abundance II save', 'bad'); return; } localStorage.setItem(SAVE_KEY, text); loadGame(); }; rd.readAsText(f); };
+    inp.click();
+  };
+
+
+  // ---- frame-time overlay, F11 (filled by a task): overlay(on) shows or hides it ----
+  // frame times over the last 5 s (fps p50 and p5), sim ms per game day (Game.prototype.step is wrapped the first time the
+  // overlay opens; dev only), draw calls and triangles from the 3D renderer when it is active. Cheats.fps() returns the numbers.
+  var OV = { gen: 0, el: null, ft: [], simMs: 0, simDays: 0, last: 0, shown: 0, wrapped: false, out: null };
+  function ovWrap() {
+    if (OV.wrapped) return; OV.wrapped = true; var s0 = Game.prototype.step;
+    Game.prototype.step = function (dm) { var t0 = performance.now(), d0 = this.day || 0; s0.call(this, dm); var dd = (this.day || 0) - d0; if (dd > 0) { OV.simMs += performance.now() - t0; OV.simDays += dd; } };
+  }
+  function ovPct(a, q) { if (!a.length) return 0; var b = a.slice().sort(function (x, y) { return x - y; }); return b[Math.min(b.length - 1, Math.floor(q * b.length))]; }
+  function ovNums() {
+    var now = performance.now(), ft = [], i;
+    for (i = 0; i < OV.ft.length; i++) if (now - OV.ft[i][0] <= 5000) ft.push(OV.ft[i][1]);
+    var st = (typeof Map3D !== 'undefined' && Map3D.info) ? Map3D.info().stats : null;
+    return { frames: ft.length, fpsP50: ft.length ? Math.round(10000 / ovPct(ft, .5)) / 10 : 0, fpsP5: ft.length ? Math.round(10000 / ovPct(ft, .95)) / 10 : 0,
+      simMsDay: OV.simDays ? Math.round(100 * OV.simMs / OV.simDays) / 100 : 0, renderMs: st ? Math.round(10 * (st.ms || 0)) / 10 : 0, calls: st ? st.calls || 0 : 0, tris: st ? st.tris || 0 : 0, mode: (App.R && App.R.is3D) ? '3d' : '2d' };
+  }
+  function ovFrame(ts, gen) {
+    if (!overlay.on || gen !== OV.gen) return;
+    if (OV.last && ts > OV.last) OV.ft.push([performance.now(), ts - OV.last]); OV.last = ts;
+    while (OV.ft.length && performance.now() - OV.ft[0][0] > 5000) OV.ft.shift();
+    if (ts - OV.shown > 500) {
+      OV.shown = ts; var n = ovNums(); OV.out = n; OV.simMs = OV.simMs * .5; OV.simDays = OV.simDays * .5;
+      OV.el.innerHTML = '<b>' + n.fpsP50 + '</b> fps p50 · <b>' + n.fpsP5 + '</b> p5<br>sim <b>' + n.simMsDay + '</b> ms/day<br>' + n.mode + ' render <b>' + n.renderMs + '</b> ms · ' + n.calls + ' calls · ' + (n.tris / 1000).toFixed(0) + 'k tris';
+    }
+    requestAnimationFrame(function (t) { ovFrame(t, gen); });
+  }
+  function overlay(on) {
+    on = !!on; if (on === !!overlay.on) return;
+    if (!OV.el) {
+      OV.el = document.createElement('div'); OV.el.id = 'cheatFps'; OV.el.className = 'panel hidden'; document.body.appendChild(OV.el);
+      var st = document.createElement('style');
+      st.textContent = '#cheatFps{position:fixed;right:12px;top:72px;z-index:61;padding:6px 12px;font-family:Oxanium,sans-serif;font-size:12px;line-height:1.5;color:var(--ink);pointer-events:none;min-width:150px}#cheatFps.hidden{display:none}#cheatFps b{color:#6fd3e0;font-weight:600}';
+      document.head.appendChild(st);
+    }
+    overlay.on = on; OV.el.classList.toggle('hidden', !on);
+    if (on) { ovWrap(); OV.ft = []; OV.last = 0; OV.shown = 0; OV.el.innerHTML = 'measuring…'; var gen = ++OV.gen; requestAnimationFrame(function (t) { ovFrame(t, gen); }); }
+  }
+
+
+  function btn(act, label, title) { return '<button data-cheat="' + act + '" data-tip="' + title + '">' + label + '</button>'; }
+  function row(name, body) { return '<div class="ch-r"><b>' + name + '</b>' + body + '</div>'; }
   function render() {
     if (!el) return;
+    var G = g();
+    if (run) { el.innerHTML = '<div class="ch-h">Cheats</div><div class="ch-run"></div>'; if (G) progress(G); return; }
     el.innerHTML = '<div class="ch-h">Cheats <span>` to close</span></div>' +
-      '<div class="ch-r"><b>Cash</b>' + btn('cash1', '+$1B', 'Add $1B') + btn('cash10', '+$10B', 'Add $10B') + btn('cash100', '+$100B', 'Add $100B') + '</div>' +
-      '<div class="ch-r"><b>Build</b>' + btn('build', '×' + mult('build'), 'Construction and upgrade speed') + btn('finish', 'Finish all', 'Complete everything under construction or upgrading by tomorrow') + '</div>' +
-      '<div class="ch-r"><b>Research</b>' + btn('research', '×' + mult('research'), 'Research speed') + btn('resnow', 'Finish now', 'Complete current research by tomorrow') + '</div>' +
-      '<div class="ch-r"><b>Time</b>' + btn('year', '+1 year', 'Simulate 12 months now') + btn('five', '+5 years', 'Simulate 60 months now') + '</div>' +
-      (g() && g().cheated ? '<div class="ch-n">This save is marked as cheated.</div>' : '');
+      row('Cash', btn('cash1', '+$1B', 'Add $1B') + btn('cash10', '+$10B', 'Add $10B') + btn('cash100', '+$100B', 'Add $100B')) +
+      row('Build', btn('build', '×' + mult('build'), 'Construction and upgrade speed') + btn('finish', 'Finish all', 'Complete everything under construction or upgrading by tomorrow')) +
+      row('Research', btn('research', '×' + mult('research'), 'Research speed') + btn('resnow', 'Finish now', 'Complete current research by tomorrow')) +
+      row('Time', btn('year', '+1 year', 'Simulate 12 months') + btn('five', '+5 years', 'Simulate 60 months')) +
+      rowEra() + rowStress() + rowRival() + rowEvent() + rowSave() +
+      (G && G.cheated ? '<div class="ch-n">Cheated run: ' + (G.cheatLog ? G.cheatLog.length : 0) + ' cheats used</div>' : '');
   }
   function toggle(force) {
+    if (!enabled()) return;
     if (!el) {
-      el = document.createElement('div'); el.id = 'cheats'; el.className = 'hidden'; document.body.appendChild(el);
-      el.addEventListener('click', function (e) { var b = e.target.closest('[data-cheat]'); if (b && App.g && ACTS[b.dataset.cheat]) ACTS[b.dataset.cheat](); });
+      el = document.createElement('div'); el.id = 'cheats'; el.className = 'panel hidden'; document.body.appendChild(el);
+      el.addEventListener('click', function (e) { var b = e.target.closest('[data-cheat]'); if (b && App.g && ACTS[b.dataset.cheat]) ACTS[b.dataset.cheat](b); });
       var st = document.createElement('style');
-      st.textContent = '#cheats{position:fixed;left:470px;bottom:104px;z-index:60;background:rgba(14,18,24,.94);border:1px solid #c9a13b;border-radius:4px;padding:6px 8px;font:12px Oxanium,sans-serif;color:#e8e4d8;min-width:250px}' +
-        '#cheats.hidden{display:none}#cheats .ch-h{font-weight:700;color:#f0c75a;margin-bottom:4px;display:flex;justify-content:space-between}#cheats .ch-h span{font-weight:400;color:#8a8577}' +
-        '#cheats .ch-r{display:flex;align-items:center;gap:4px;margin:3px 0}#cheats .ch-r b{width:62px;font-weight:600;color:#bdb6a4}' +
-        '#cheats button{background:#262c36;color:#e8e4d8;border:1px solid #3d4552;border-radius:3px;padding:2px 7px;cursor:pointer;font:inherit}#cheats button:hover{border-color:#c9a13b}' +
-        '#cheats .ch-n{color:#d98c5f;margin-top:4px;font-size:11px}';
+      st.textContent = '#cheats{position:fixed;left:470px;bottom:104px;z-index:60;padding:10px 14px;font-family:Oxanium,sans-serif;font-size:13px;color:var(--ink);min-width:300px;max-height:calc(100vh - 220px);overflow:auto}' +
+        '#cheats.hidden{display:none}#cheats .ch-h{font-weight:700;color:#e6c27a;letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px;display:flex;justify-content:space-between}#cheats .ch-h span{font-weight:400;text-transform:none;opacity:.6}' +
+        '#cheats .ch-r{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin:4px 0}#cheats .ch-r b{width:72px;font-weight:600;opacity:.8}' +
+        '#cheats button{padding:3px 9px;font-size:12px}#cheats .ch-n{color:#ff9a7a;margin-top:6px;font-size:12px}#cheats .ch-run{color:#6fd3e0;margin:4px 0;min-height:18px}';
       document.head.appendChild(st);
     }
     var show = force === undefined ? el.classList.contains('hidden') : force;
     el.classList.toggle('hidden', !show); if (show) render();
   }
-  function key(e) { if (e.key === '`' && App.mode === 'play') { e.preventDefault(); toggle(); return true; } return false; }
+  function key(e) {
+    if (App.mode !== 'play' || !enabled()) return false;
+    if (run && e.key === 'Escape') { e.preventDefault(); run.stop = true; return true; }
+    if (e.key === '`') { e.preventDefault(); toggle(); return true; }
+    if (e.key === 'F11') { e.preventDefault(); overlay(!overlay.on); return true; }
+    return false;
+  }
   if (/[?&]cheats\b/.test(location.search)) window.addEventListener('load', function () { var t = setInterval(function () { if (App.mode === 'play') { clearInterval(t); toggle(true); } }, 500); });
-  return { toggle: toggle, key: key, acts: ACTS };
+  return { toggle: toggle, overlay: overlay, fps: function () { return overlay.on ? ovNums() : null; }, key: key, acts: ACTS, skip: skip, running: function () { return !!run; }, enabled: enabled };
 })();
 
 ;
