@@ -1,0 +1,148 @@
+import { RACE, TILE, VIEW } from './config.js';
+import { C, LOOKS } from './palette.js';
+import { makeScenery } from './scenery.js';
+import { drawRunner } from './figure.js';
+
+const FONT = "800 italic 1px 'Barlow Condensed', 'Arial Narrow', sans-serif";
+const touch = matchMedia('(pointer: coarse)').matches;
+const font = px => FONT.replace('1px', `${px}px`);
+
+function label(g, text, x, y, px, { color = C.white, align = 'center', edge = px / 6 } = {}) {
+  g.font = font(px); g.textAlign = align; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  g.strokeStyle = C.ink; g.lineWidth = edge; g.strokeText(text, x, y); g.fillStyle = color; g.fillText(text, x, y);
+}
+
+function itemIcon(g, item, x, y, s) {
+  g.save(); g.translate(x, y); g.scale(s, s); g.strokeStyle = C.ink; g.lineWidth = 3; g.lineJoin = 'round'; g.lineCap = 'round';
+  const shape = (color, draw) => { g.fillStyle = color; g.beginPath(); draw(); g.closePath(); g.fill(); g.stroke(); };
+  if (item === 'rocket') { shape('#ff5a36', () => { g.moveTo(-14, -6); g.lineTo(6, -6); g.lineTo(17, 0); g.lineTo(6, 6); g.lineTo(-14, 6); }); shape(C.trim, () => { g.moveTo(-14, -6); g.lineTo(-21, 0); g.lineTo(-14, 6); }); }
+  if (item === 'crate') { shape('#d9964a', () => g.rect(-13, -13, 26, 26)); g.beginPath(); g.moveTo(-13, -13); g.lineTo(13, 13); g.moveTo(13, -13); g.lineTo(-13, 13); g.stroke(); }
+  if (item === 'freeze') { for (const [c, w] of [[C.ink, 8], ['#7fe0ff', 4]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3; g.moveTo(Math.cos(a) * 14, Math.sin(a) * 14); g.lineTo(-Math.cos(a) * 14, -Math.sin(a) * 14); } g.stroke(); } }
+  if (item === 'swap') { for (const f of [1, -1]) shape(f > 0 ? '#35b561' : '#b65cff', () => { g.moveTo(-14 * f, -9 * f); g.lineTo(4 * f, -9 * f); g.lineTo(4 * f, -15 * f); g.lineTo(16 * f, -6 * f); g.lineTo(4 * f, 2 * f); g.lineTo(4 * f, -3 * f); g.lineTo(-14 * f, -3 * f); }); }
+  g.restore();
+}
+
+export function makeRenderer(canvas, track) {
+  const g = canvas.getContext('2d'), scenery = makeScenery(track);
+  let bits = [], trails = new Map(), shake = 0, flash = null, last = 0;
+
+  const burst = (x, y, color, n, speed, life = 0.5, size = 7) => {
+    bits = [...bits, ...Array.from({ length: n }, () => { const a = Math.random() * 6.3, v = speed * (0.3 + Math.random()); return { x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: life, life, size, color }; })].slice(-260);
+  };
+
+  function onEvent(e) {
+    if (e.k === 'hit' || e.k === 'smash') { burst(e.x, e.y, C.trim, 18, 420); burst(e.x, e.y, C.white, 10, 260, 0.4, 11); shake = 9; }
+    if (e.k === 'out') { burst(e.x, e.y, LOOKS[e.look] ?? C.white, 34, 700, 0.8, 11); shake = 14; }
+    if (e.k === 'freeze') burst(e.x, e.y, '#7fe0ff', 16, 240, 0.7);
+    if (e.k === 'swap') { burst(e.x, e.y, '#35b561', 16, 300); burst(e.x2, e.y2, '#b65cff', 16, 300); }
+    if (e.k === 'pick') burst(e.x, e.y, C.white, 8, 200, 0.3);
+    if (e.k === 'go') flash = { text: 'Go!', t: 0.7 };
+  }
+
+  function runnerFx(p, dt) {
+    const r = p.r, old = trails.get(p.id) ?? [];
+    const jumped = old[0] && Math.hypot(old[0].x - r.x, old[0].y - r.y) > 150;
+    trails = new Map(trails).set(p.id, [{ x: r.x, y: r.y }, ...(jumped ? [] : old)].slice(0, 16));
+    if (!p.alive) return;
+    const fast = Math.hypot(r.vx, r.vy) > 700;
+    if (r.ground && Math.abs(r.vx) > 300 && Math.random() < dt * (r.slide ? 60 : 14)) bits = [...bits, { x: r.x - r.face * 12, y: r.y - 3, vx: -r.vx * 0.15, vy: -40 - Math.random() * 60, t: 0.35, life: 0.35, size: 6, color: r.slide ? C.trim : C.white }];
+    if (fast && trails.get(p.id).length > 3) {
+      const pts = trails.get(p.id);
+      g.strokeStyle = LOOKS[p.look]; g.lineCap = 'round';
+      for (let i = 1; i < pts.length; i++) { g.globalAlpha = 0.4 * (1 - i / pts.length); g.lineWidth = 26 * (1 - i / pts.length); g.beginPath(); g.moveTo(pts[i - 1].x, pts[i - 1].y - 22); g.lineTo(pts[i].x, pts[i].y - 22); g.stroke(); }
+      g.globalAlpha = 1;
+    }
+  }
+
+  function drawWorld(w, me, time, dt) {
+    for (const pad of track.pads) for (let x = 0; x < pad.w; x += 32) {
+      const on = (Math.floor(time * 12) - x / 32) % 5 === 0;
+      g.fillStyle = on ? C.white : '#ff5a36'; g.beginPath();
+      const y = pad.y + TILE, dir = pad.y > track.h * TILE / 2 ? 1 : -1, cx = pad.x + x + 16;
+      g.moveTo(cx - 9 * dir, y); g.lineTo(cx + 2 * dir, y); g.lineTo(cx + 11 * dir, y + 5); g.lineTo(cx + 2 * dir, y + 10); g.lineTo(cx - 9 * dir, y + 10); g.lineTo(cx, y + 5); g.fill();
+    }
+    track.boxes.forEach((b, i) => {
+      if (w.boxes[i] > 0) return;
+      g.save(); g.translate(b.x, b.y + Math.sin(time * 3 + i) * 5); g.rotate(Math.sin(time * 2 + i) * 0.12);
+      g.fillStyle = C.trim; g.strokeStyle = C.ink; g.lineWidth = 4; g.beginPath(); g.roundRect(-18, -18, 36, 36, 7); g.fill(); g.stroke(); g.restore();
+      label(g, '?', b.x - 1, b.y + Math.sin(time * 3 + i) * 5 + 1, 30);
+    });
+    for (const c of w.crates) itemIcon(g, 'crate', c.x, c.y - 15, 1.1);
+    for (const p of w.players) {
+      if (!p.alive || !p.r.rope) continue;
+      const x = p.r.x + p.r.face * 14, y = p.r.y - 48;
+      for (const [c, lw] of [[C.ink, 7], [C.white, 3]]) { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.moveTo(x, y); g.lineTo(p.r.rope.x, p.r.rope.y); g.stroke(); }
+      g.fillStyle = LOOKS[p.look]; g.beginPath(); g.arc(p.r.rope.x, p.r.rope.y, 7, 0, 7); g.fill(); g.stroke();
+    }
+    for (const p of w.players) runnerFx(p, dt);
+    for (const p of w.players) if (p.alive && p.id !== me) drawRunner(g, p.r, p.look, time, trails.get(p.id));
+    const mine = w.players.find(p => p.id === me);
+    if (mine?.alive) drawRunner(g, mine.r, mine.look, time, trails.get(me));
+    for (const p of w.players) if (p.alive) label(g, p.id === me ? '▼' : p.name, p.r.x, p.r.y - 78, p.id === me ? 20 : 19, { color: LOOKS[p.look], edge: 5 });
+    for (const s of w.shots) { g.save(); g.translate(s.x, s.y); g.rotate(s.a ?? 0); itemIcon(g, 'rocket', 0, 0, 1.2); g.restore(); if (Math.random() < dt * 60) bits = [...bits, { x: s.x, y: s.y, vx: 0, vy: 0, t: 0.4, life: 0.4, size: 11, color: C.white }]; }
+    bits = bits.flatMap(b => (b.t > dt ? [{ ...b, x: b.x + b.vx * dt, y: b.y + b.vy * dt, vy: b.vy + 500 * dt, t: b.t - dt }] : []));
+    for (const b of bits) { g.fillStyle = b.color; g.globalAlpha = Math.min(1, b.t / b.life * 1.5); const s = b.size * b.t / b.life; g.fillRect(b.x - s / 2, b.y - s / 2, s, s); }
+    g.globalAlpha = 1;
+  }
+
+  function drawFrame(box) {
+    if (box >= 0.999) return;
+    const w = VIEW.w * box, h = VIEW.h * box, x = (VIEW.w - w) / 2, y = (VIEW.h - h) / 2;
+    g.fillStyle = C.danger; g.globalAlpha = 0.82; g.beginPath(); g.rect(0, 0, VIEW.w, VIEW.h); g.rect(x, y, w, h); g.fill('evenodd'); g.globalAlpha = 1;
+    g.strokeStyle = C.white; g.lineWidth = 5; g.strokeRect(x, y, w, h);
+  }
+
+  function drawHud(w, me, time) {
+    const n = w.players.length, gap = Math.min(190, (VIEW.w - 420) / Math.max(n, 1));
+    w.players.forEach((p, i) => {
+      const x = VIEW.w / 2 + (i - (n - 1) / 2) * gap;
+      g.globalAlpha = p.alive || w.phase === 'count' ? 1 : 0.4;
+      g.fillStyle = LOOKS[p.look]; g.strokeStyle = C.ink; g.lineWidth = 4;
+      g.beginPath(); g.roundRect(x - gap / 2 + 8, 18, gap - 16, 36, 6); g.fill(); g.stroke();
+      label(g, p.name, x, 37, 24, { edge: 5 });
+      for (let k = 0; k < RACE.winsNeeded; k++) { g.beginPath(); g.arc(x + (k - 1) * 22, 70, 8, 0, 7); g.fillStyle = k < p.wins ? C.trim : C.ink; g.fill(); g.stroke(); }
+      g.globalAlpha = 1;
+    });
+    const mine = w.players.find(p => p.id === me);
+    const base = touch ? 220 : VIEW.h; // thumbs cover the bottom corners
+    if (mine?.alive) {
+      g.fillStyle = C.ink; g.beginPath(); g.roundRect(28, base - 108, 80, 80, 10); g.fill();
+      if (mine.item) itemIcon(g, mine.item, 68, base - 68, 1.7);
+      g.fillStyle = C.ink; g.beginPath(); g.roundRect(120, base - 58, 300, 30, 8); g.fill();
+      g.fillStyle = C.trim; if (mine.r.boost > 0.01) { g.beginPath(); g.roundRect(126, base - 52, 288 * mine.r.boost, 18, 4); g.fill(); }
+      label(g, 'Boost', 124, base - 76, 26, { align: 'left' });
+    }
+    const mid = VIEW.h * 0.36;
+    if (w.phase === 'count') { const k = Math.ceil(w.t); label(g, String(k), VIEW.w / 2, mid, 190 + (w.t % 1) * 90, { color: C.trim }); }
+    if (flash) label(g, flash.text, VIEW.w / 2, mid, 240, { color: C.trim });
+    const won = w.players.find(p => p.id === w.winner);
+    if (won && w.phase === 'round') label(g, `${won.name} takes the round`, VIEW.w / 2, mid, 104, { color: LOOKS[won.look] });
+    if (won && w.phase === 'match') {
+      g.fillStyle = C.ink; g.globalAlpha = 0.8; g.fillRect(0, mid - 120, VIEW.w, 240); g.globalAlpha = 1;
+      label(g, `${won.name} wins!`, VIEW.w / 2, mid - 12, 170, { color: LOOKS[won.look] });
+      label(g, `Next match in ${Math.ceil(w.t)}`, VIEW.w / 2, mid + 86, 34);
+    }
+    if (mine && !mine.alive && w.phase === 'race') label(g, mine.wins || w.t > 1 ? 'You’re out. Next round soon.' : 'You’re in next round', VIEW.w / 2, VIEW.h - 60, 40);
+  }
+
+  return {
+    onEvent,
+    draw(w, me, now) {
+      const dt = Math.min(0.05, now - last); last = now;
+      const dpr = Math.min(devicePixelRatio || 1, 2), bw = Math.round(canvas.clientWidth * dpr), bh = Math.round(canvas.clientHeight * dpr);
+      if (canvas.width !== bw || canvas.height !== bh) { canvas.width = bw; canvas.height = bh; }
+      const k = bw / VIEW.w;
+      g.setTransform(k, 0, 0, k, 0, 0);
+      scenery.back(g, w.cam);
+      shake *= Math.exp(-9 * dt);
+      const sx = (Math.random() - 0.5) * shake, sy = (Math.random() - 0.5) * shake;
+      g.save(); g.translate(VIEW.w / 2 - w.cam.x + sx, VIEW.h / 2 - w.cam.y + sy);
+      scenery.front(g, w.cam, Math.min(2, Math.max(1, Math.ceil(k * 2) / 2)));
+      drawWorld(w, me, now, dt);
+      g.restore();
+      drawFrame(w.box);
+      if (flash) { flash = flash.t > dt ? { ...flash, t: flash.t - dt } : null; }
+      drawHud(w, me, now);
+    },
+  };
+}
