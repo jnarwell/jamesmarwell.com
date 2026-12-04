@@ -14,7 +14,7 @@ const freeLook = players => [0, 1, 2, 3, 4, 5, 6, 7].find(n => !players.some(p =
 
 export function addPlayer(world, { id, name, kind }, track) {
   if (world.players.some(p => p.id === id)) return world;
-  const player = { id, name, kind, look: freeLook(world.players), alive: false, wins: 0, item: null, r: newRunner(track) };
+  const player = { id, name, kind, look: freeLook(world.players), alive: false, away: 0, saves: 0, wins: 0, item: null, r: newRunner(track) };
   return { ...world, players: [...world.players, player] };
 }
 
@@ -39,7 +39,7 @@ export function startRound(world, track) {
   return {
     ...filled, phase: 'count', t: RACE.countdown, round: world.round + 1, box: 1, winner: null, shots: [], crates: [],
     boxes: track.boxes.map(() => 0), cam: { x: track.start.x + 120, y: track.start.y - 190 },
-    players: filled.players.map((p, i) => ({ ...p, wins: fresh ? 0 : p.wins, alive: true, item: null, r: newRunner(track, (i + world.round) % n) })),
+    players: filled.players.map((p, i) => ({ ...p, wins: fresh ? 0 : p.wins, alive: true, away: 0, saves: RACE.saves, item: null, r: newRunner(track, (i + world.round) % n) })),
   };
 }
 
@@ -145,7 +145,7 @@ function followLeader(world, track) {
   const lead = leaderOf(world);
   if (!lead) return world;
   const h = headingAt(track, lead.r.s + 100), ease = 1 - Math.exp(-5 * DT);
-  const tx = lead.r.x + h.dx * 40, ty = lead.r.y - 60 + h.dy * 20;
+  const tx = lead.r.x + h.dx * -60, ty = lead.r.y - 60 + h.dy * 20;
   const x = world.cam.x + (tx - world.cam.x) * ease, y = world.cam.y + (ty - world.cam.y) * ease;
   const roomX = VIEW.w * 0.36 * world.box, roomY = VIEW.h * 0.36 * world.box;
   return { ...world, cam: { x: clamp(x, lead.r.x - roomX, lead.r.x + roomX), y: clamp(y, lead.r.y - 22 - roomY, lead.r.y - 22 + roomY) } };
@@ -154,9 +154,25 @@ function followLeader(world, track) {
 export const offScreen = (world, r) => Math.abs(r.x - world.cam.x) > VIEW.w / 2 * world.box + 12
   || Math.abs(r.y - 22 - world.cam.y) > VIEW.h / 2 * world.box + 22;
 
+// Being off-screen only counts after a moment.
+function trackAway(world) {
+  const lead = leaderOf(world);
+  return { ...world, players: world.players.map(p => ({ ...p, away: p.alive && p.id !== lead?.id && offScreen(world, p.r) ? p.away + DT : 0 })) };
+}
+
+// The first time a runner is lost they rejoin beside whoever is last on screen.
+function rescue(world) {
+  const lost = running(world).filter(p => p.away >= RACE.grace && p.saves > 0);
+  const last = running(world).filter(p => !p.away).reduce((a, b) => (!a || b.r.s < a.r.s ? b : a), null);
+  if (!lost.length || !last) return { world, effects: [] };
+  const effects = lost.map(p => ({ to: p.id, ...moveTo(last.r) }));
+  const players = world.players.map(p => (lost.includes(p) ? { ...p, saves: p.saves - 1, away: 0 } : p));
+  return { world: emit({ ...world, players }, ...lost.map(p => ({ k: 'save', x: last.r.x, y: last.r.y - 22, look: p.look }))), effects };
+}
+
 function knockOut(world) {
   const alive = running(world), lead = leaderOf(world);
-  const out = alive.filter(p => p !== lead && offScreen(world, p.r));
+  const out = alive.filter(p => p.away >= RACE.grace);
   const next = out.length ? emit({ ...world, players: world.players.map(p => (out.includes(p) ? { ...p, alive: false, item: null } : p)) },
     ...out.map(p => ({ k: 'out', x: p.r.x, y: p.r.y - 22, look: p.look, id: p.id }))) : world;
   if (alive.length - out.length > 1) return next;
@@ -184,6 +200,9 @@ export function stepWorld(world, track, uses, rng = Math.random) {
   apply(stepShots(next));
   apply(stepCrates(next, track));
   if (running(next).length === 2 || next.t > RACE.closeAfter) next = { ...next, box: Math.max(RACE.closeMin, next.box - RACE.closeRate * DT) };
-  return { world: knockOut(followLeader(next, track)), effects };
+  next = followLeader(next, track);
+  next = trackAway(next);
+  apply(rescue(next));
+  return { world: knockOut(next), effects };
 }
 

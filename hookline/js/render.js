@@ -1,4 +1,4 @@
-import { RACE, TILE, VIEW } from './config.js';
+import { HUD, RACE, TILE, VIEW } from './config.js';
 import { C, LOOKS } from './palette.js';
 import { makeScenery } from './scenery.js';
 import { drawRunner } from './figure.js';
@@ -37,6 +37,7 @@ export function makeRenderer(canvas, track) {
     if (e.k === 'freeze') burst(e.x, e.y, '#7fe0ff', 16, 240, 0.7);
     if (e.k === 'swap') { burst(e.x, e.y, '#35b561', 16, 300); burst(e.x2, e.y2, '#b65cff', 16, 300); }
     if (e.k === 'pick') burst(e.x, e.y, C.white, 8, 200, 0.3);
+    if (e.k === 'save') burst(e.x, e.y, LOOKS[e.look] ?? C.white, 24, 420, 0.6, 10);
     if (e.k === 'go') flash = { text: 'Go!', t: 0.7 };
   }
 
@@ -115,19 +116,35 @@ export function makeRenderer(canvas, track) {
     g.strokeStyle = C.white; g.lineWidth = 5; g.strokeRect(x, y, w, h);
   }
 
+  // Runners off the edge get a marker there, filling red as their time runs out.
+  function drawAway(w) {
+    for (const p of w.players) {
+      if (!p.alive || !p.away) continue;
+      const halfW = VIEW.w / 2 * w.box - 60, halfH = VIEW.h / 2 * w.box - 60, dx = p.r.x - w.cam.x, dy = p.r.y - 22 - w.cam.y;
+      const x = VIEW.w / 2 + Math.max(-halfW, Math.min(halfW, dx)), y = VIEW.h / 2 + Math.max(-halfH, Math.min(halfH, dy));
+      const a = Math.atan2(VIEW.h / 2 + dy - y, VIEW.w / 2 + dx - x);
+      g.save(); g.translate(x, y); g.fillStyle = LOOKS[p.look]; g.strokeStyle = C.ink; g.lineWidth = 5;
+      g.beginPath(); g.arc(0, 0, 34, 0, 7); g.fill(); g.stroke();
+      g.rotate(a); g.beginPath(); g.moveTo(40, -14); g.lineTo(58, 0); g.lineTo(40, 14); g.fill(); g.restore();
+      g.strokeStyle = C.danger; g.lineWidth = 10; g.beginPath(); g.arc(x, y, 34, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, p.away / RACE.grace)); g.stroke();
+      label(g, '!', x, y + 2, 48);
+    }
+  }
+
   function drawHud(w, me, time) {
-    const n = w.players.length, gap = Math.min(190, (VIEW.w - 420) / Math.max(n, 1));
+    const n = w.players.length, gap = Math.min(190, (HUD.w - 420) / Math.max(n, 1));
     w.players.forEach((p, i) => {
-      const x = VIEW.w / 2 + (i - (n - 1) / 2) * gap;
+      const x = HUD.w / 2 + (i - (n - 1) / 2) * gap;
       g.globalAlpha = p.alive || w.phase === 'count' ? 1 : 0.4;
       g.fillStyle = LOOKS[p.look]; g.strokeStyle = C.ink; g.lineWidth = 4;
       g.beginPath(); g.roundRect(x - gap / 2 + 8, 18, gap - 16, 36, 6); g.fill(); g.stroke();
       label(g, p.name, x, 37, 24, { edge: 5 });
+      if (p.alive && p.saves) { g.fillStyle = C.white; g.beginPath(); g.arc(x + gap / 2 - 12, 20, 11, 0, 7); g.fill(); g.stroke(); g.fillStyle = C.ink; g.fillRect(x + gap / 2 - 18, 18, 12, 4); g.fillRect(x + gap / 2 - 14, 14, 4, 12); }
       for (let k = 0; k < RACE.winsNeeded; k++) { g.beginPath(); g.arc(x + (k - 1) * 22, 70, 8, 0, 7); g.fillStyle = k < p.wins ? C.trim : C.ink; g.fill(); g.stroke(); }
       g.globalAlpha = 1;
     });
     const mine = w.players.find(p => p.id === me);
-    const base = touch ? 220 : VIEW.h; // thumbs cover the bottom corners
+    const base = touch ? 220 : HUD.h; // thumbs cover the bottom corners
     if (mine?.alive) {
       g.fillStyle = C.ink; g.beginPath(); g.roundRect(28, base - 108, 80, 80, 10); g.fill();
       if (mine.item) itemIcon(g, mine.item, 68, base - 68, 1.7);
@@ -140,7 +157,7 @@ export function makeRenderer(canvas, track) {
       const keys = [['← →', 'run'], ['Space', 'jump ×2'], ['↓', 'slide'], ['X', 'hold to swing'], ['Shift', 'boost'], ['C', 'item']];
       g.font = font(28);
       const sizes = keys.map(([k, t]) => [g.measureText(k).width + 24, g.measureText(t).width]);
-      let x = VIEW.w / 2 - sizes.reduce((n, [a, b]) => n + a + b + 42, -32) / 2;
+      let x = HUD.w / 2 - sizes.reduce((n, [a, b]) => n + a + b + 42, -32) / 2;
       keys.forEach(([k, t], i) => {
         g.fillStyle = C.white; g.strokeStyle = C.ink; g.lineWidth = 4; g.beginPath(); g.roundRect(x, 104, sizes[i][0], 42, 7); g.fill(); g.stroke();
         g.fillStyle = C.ink; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = font(28); g.fillText(k, x + sizes[i][0] / 2, 127);
@@ -148,17 +165,17 @@ export function makeRenderer(canvas, track) {
         x += sizes[i][0] + sizes[i][1] + 42;
       });
     }
-    const mid = VIEW.h * 0.36;
-    if (w.phase === 'count') { const k = Math.ceil(w.t); label(g, String(k), VIEW.w / 2, mid, 190 + (w.t % 1) * 90, { color: C.trim }); }
-    if (flash) label(g, flash.text, VIEW.w / 2, mid, 240, { color: C.trim });
+    const mid = HUD.h * 0.36;
+    if (w.phase === 'count') { const k = Math.ceil(w.t); label(g, String(k), HUD.w / 2, mid, 190 + (w.t % 1) * 90, { color: C.trim }); }
+    if (flash) label(g, flash.text, HUD.w / 2, mid, 240, { color: C.trim });
     const won = w.players.find(p => p.id === w.winner);
-    if (won && w.phase === 'round') label(g, `${won.name} takes the round`, VIEW.w / 2, mid, 104, { color: LOOKS[won.look] });
+    if (won && w.phase === 'round') label(g, `${won.name} takes the round`, HUD.w / 2, mid, 104, { color: LOOKS[won.look] });
     if (won && w.phase === 'match') {
-      g.fillStyle = C.ink; g.globalAlpha = 0.8; g.fillRect(0, mid - 120, VIEW.w, 240); g.globalAlpha = 1;
-      label(g, `${won.name} wins!`, VIEW.w / 2, mid - 12, 170, { color: LOOKS[won.look] });
-      label(g, `Next match in ${Math.ceil(w.t)}`, VIEW.w / 2, mid + 86, 34);
+      g.fillStyle = C.ink; g.globalAlpha = 0.8; g.fillRect(0, mid - 120, HUD.w, 240); g.globalAlpha = 1;
+      label(g, `${won.name} wins!`, HUD.w / 2, mid - 12, 170, { color: LOOKS[won.look] });
+      label(g, `Next match in ${Math.ceil(w.t)}`, HUD.w / 2, mid + 86, 34);
     }
-    if (mine && !mine.alive && w.phase === 'race') label(g, mine.wins || w.t > 1 ? 'You’re out. Next round soon.' : 'You’re in next round', VIEW.w / 2, VIEW.h - 60, 40);
+    if (mine && !mine.alive && w.phase === 'race') label(g, mine.wins || w.t > 1 ? 'You’re out. Next round soon.' : 'You’re in next round', HUD.w / 2, HUD.h - 60, 40);
   }
 
   return {
@@ -177,7 +194,9 @@ export function makeRenderer(canvas, track) {
       drawWorld(w, me, now, dt);
       g.restore();
       drawFrame(w.box);
+      drawAway(w);
       if (flash) { flash = flash.t > dt ? { ...flash, t: flash.t - dt } : null; }
+      g.setTransform(bw / HUD.w, 0, 0, bw / HUD.w, 0, 0);
       drawHud(w, me, now);
     },
   };

@@ -1,7 +1,8 @@
 // Distances are in pixels of world space, times in seconds.
 export const TILE = 32;
 export const DT = 1 / 60;
-export const VIEW = { w: 1760, h: 990 };
+export const VIEW = { w: 2200, h: 1237.5 }; // how much of the track is on screen
+export const HUD = { w: 1760, h: 990 };
 
 export const BODY = { halfW: 13, stand: 44, slide: 24 };
 
@@ -12,13 +13,13 @@ export const MOVE = {
   wallJumpX: 780, wallJumpY: 1000, wallSlide: 300,
   slideKick: 300, slideTop: 1250, slideRest: 0.7, slideSlope: 1700, slopeRun: 200, slideDrag: 110, crawl: 300,
   boostAccel: 1700, boostSpeed: 1100, boostDrain: 0.55, boostPad: 1.8,
-  catchUp: 0.22, catchUpAt: 700, launch: 1720,
+  catchUp: 0.3, catchUpAt: 800, launch: 1720,
   hookRange: 560, hookPump: 650, hookReel: 520, hookMinScale: 0.6,
 };
 
 export const RACE = {
   maxPlayers: 8, minRunners: 4, winsNeeded: 3,
   countdown: 3, roundEnd: 2.5, matchEnd: 6,
-  closeAfter: 40, closeRate: 0.022, closeMin: 0.3, trip: 0.6, freeze: 0.75,
+  closeAfter: 25, closeRate: 0.022, closeMin: 0.3, saves: 1, grace: 0.8, trip: 0.6, freeze: 0.75,
   boxRespawn: 4, rocketSpeed: 1050, crateLife: 25,
 };

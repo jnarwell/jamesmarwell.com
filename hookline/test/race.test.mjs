@@ -15,11 +15,16 @@ test('bots fill the empty places', () => {
   assert.deepEqual(begin().players.map(p => p.kind), ['human', 'bot', 'bot', 'bot']);
 });
 
-test('falling off-screen knocks a runner out, and the leader is never out', () => {
-  let w = toRace(begin());
-  w = edit(w, 'me', p => ({ ...p, r: { ...p.r, x: p.r.x + 1500, s: p.r.s + 1500 } }));
-  w = stepWorld(w, track, []).world;
-  assert.equal(w.players.filter(p => p.alive).length, 1);
+const steps = (w, n) => { for (let i = 0; i < n; i++) w = stepWorld(w, track, []).world; return w; };
+const aliveCount = w => w.players.filter(p => p.alive).length;
+const runAhead = w => edit(w, 'me', p => ({ ...p, r: { ...p.r, x: p.r.x + 1600, s: p.r.s + 1600 } }));
+
+test('the first time off-screen brings a runner back, the second time knocks them out', () => {
+  let w = steps(runAhead(toRace(begin())), 70);
+  assert.equal(aliveCount(w), 4);
+  assert.ok(w.players.slice(1).every(p => p.saves === 0 && Math.abs(p.r.x - w.players[0].r.x) < 5));
+  w = steps({ ...w, players: w.players.map(p => (p.id === 'me' ? p : { ...p, r: { ...p.r, x: p.r.x - 1600, s: p.r.s - 1600 } })) }, 70);
+  assert.equal(aliveCount(w), 1);
   assert.equal(w.winner, 'me');
   assert.equal(w.players[0].wins, 1);
 });

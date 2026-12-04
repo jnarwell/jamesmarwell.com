@@ -23,6 +23,7 @@ const SOUNDS = {
   fire: () => noise(0.35, 0.3, 1800), hit: () => { noise(0.3, 0.5, 900); tone(200, 50, 0.3, 'sawtooth', 0.2); },
   smash: () => noise(0.25, 0.5, 1400), drop: () => tone(180, 90, 0.1), freeze: () => tone(1800, 500, 0.35, 'sine', 0.16),
   swap: () => { tone(300, 900, 0.18, 'sine', 0.2); tone(900, 300, 0.18, 'sine', 0.2); },
+  save: () => [392, 587, 784].forEach((f, i) => tone(f, f, 0.12, 'triangle', 0.16, ctx.currentTime + i * 0.06)),
   out: () => { noise(0.5, 0.6, 700); tone(500, 60, 0.5, 'sawtooth', 0.2); },
   count: () => tone(440, 440, 0.14), go: () => tone(880, 880, 0.4),
   win: () => [523, 659, 784].forEach((f, i) => tone(f, f, 0.2, 'square', 0.12, ctx.currentTime + i * 0.1)),

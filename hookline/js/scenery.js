@@ -2,7 +2,7 @@ import { TILE as T, VIEW } from './config.js';
 import { AIR, DOWN, HOOK, UP, isSolid } from './track.js';
 import { C } from './palette.js';
 
-const CHUNK = 16, KEEP = matchMedia('(pointer: coarse)').matches ? 26 : 44;
+const CHUNK = 16, KEEP = matchMedia('(pointer: coarse)').matches ? 34 : 56;
 const hash = (x, y) => { const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); };
 const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: Math.ceil(w), height: Math.ceil(h) });
 
