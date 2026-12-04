@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Hookline</title>
+    <meta property="og:title" content="Hookline">
+    <meta property="og:description" content="Run, swing and leave everyone else off-screen">
+    <link rel="stylesheet" href="style.css">
+    <script src="vendor/peerjs.min.js" defer></script>
+    <script src="js/main.js" type="module"></script>
+</head>
+<body>
+    <div id="stage">
+        <canvas id="game"></canvas>
+        <div id="corner">
+            <button id="invite" type="button" hidden></button>
+            <button id="mute" type="button">Sound on</button>
+        </div>
+        <div id="menu">
+            <h1>Hookline</h1>
+            <form id="start">
+                <label>Name <input id="name" maxlength="12" autocomplete="off" placeholder="Runner"></label>
+                <label id="botrow">Bots
+                    <select id="bots"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option></select>
+                </label>
+                <button id="play">Race</button>
+                <p id="status" role="status"></p>
+                <button id="retry" type="button" hidden>Try again</button>
+            </form>
+            <dl id="keys">
+                <div><dt>← →</dt><dd>run</dd></div><div><dt>Space</dt><dd>jump, again in the air</dd></div><div><dt>X</dt><dd>hold to swing from white ceilings</dd></div>
+                <div><dt>↓</dt><dd>slide</dd></div><div><dt>Shift</dt><dd>boost</dd></div><div><dt>C</dt><dd>use item</dd></div>
+            </dl>
+        </div>
+    </div>
+    <div id="touch">
+        <div><button data-key="left">◀</button><button data-key="right">▶</button><button data-key="down">Slide</button></div>
+        <div><button data-key="item">Item</button><button data-key="boost">Boost</button><button data-key="hook">Hook</button><button data-key="jump">Jump</button></div>
+    </div>
+</body>
+</html>
