@@ -25,16 +25,16 @@ const HATS = [
 ];
 
 function pose(r, time) {
-  const speed = Math.abs(r.vx), step = r.x * 0.05 * r.face;
+  const speed = Math.abs(r.vx), step = r.x * 0.034 * r.face;
   if (r.stun > 0) return { hip: -15, lean: -1.1, legs: [[0.9, 0.2], [1.5, 0.6]], arms: [[-2.2, -2.6], [2.4, 2.8]] };
   if (r.rope) return { hip: -22, lean: 0.25, legs: [[-0.5, -1.1], [0.2, -0.7]], arms: [[-0.6, -0.2], null] };
-  if (r.slide) return { hip: -9, lean: -1.0, legs: [[1.45, 1.5], [1.1, 1.75]], arms: [[-1.2, -1.5], [0.6, 1.3]] };
+  if (r.slide) return { hip: -7, lean: -1.25, legs: [[1.5, 1.55], [1.25, 1.8]], arms: [[-1.2, -1.5], [0.6, 1.3]] };
   if (!r.ground && r.wall) return { hip: -20, lean: -0.15, legs: [[0.9, -0.4], [0.3, -0.8]], arms: [[1.4, 2.4], [0.9, 2.2]] };
   if (!r.ground) return r.vy < 0
     ? { hip: -22, lean: 0.22, legs: [[1.1, -0.5], [-0.5, -1.0]], arms: [[2.2, 2.8], [-0.9, -0.3]] }
     : { hip: -22, lean: 0.1, legs: [[0.6, -0.1], [-0.3, -0.8]], arms: [[2.0, 2.4], [-1.9, -2.3]] };
   if (speed < 40) { const b = Math.sin(time * 4) * 0.05; return { hip: -21, lean: 0.05 + b, legs: [[0.25, 0], [-0.2, -0.1]], arms: [[0.3 + b, 0.9], [-0.3, 0.3]] }; }
-  const s = Math.sin(step), k = Math.cos(step), stride = 0.5 + Math.min(speed / 620, 1) * 0.6;
+  const s = Math.sin(step), k = Math.cos(step), stride = 0.5 + Math.min(speed / 860, 1) * 0.75;
   return {
     hip: -21 - Math.abs(k) * 3, lean: 0.12 + speed / 2400,
     legs: [[s * stride, s * stride - Math.max(0, k) * 1.5 - 0.1], [-s * stride, -s * stride - Math.max(0, -k) * 1.5 - 0.1]],
@@ -42,7 +42,7 @@ function pose(r, time) {
   };
 }
 
-export function drawRunner(g, r, look, time, trail = []) {
+export function drawRunner(g, r, look, time, trail = [], { land = 0, flip = 0 } = {}) {
   const color = LOOKS[look % LOOKS.length], q = pose(r, time);
   g.save();
   g.lineCap = g.lineJoin = 'round';
@@ -50,7 +50,10 @@ export function drawRunner(g, r, look, time, trail = []) {
     const pts = [[r.x - r.face * 3, r.y - 33 + (r.slide ? 18 : 0)], ...trail.slice(1, 5).map((p, i) => [p.x - r.face * i * 2, p.y - 33 + Math.sin(time * 18 - i) * i * 0.7 + (r.slide ? 18 : 0)])];
     limb(g, pts, C.white, 5);
   }
-  g.translate(r.x, r.y); g.scale(r.face, 1);
+  g.translate(r.x, r.y);
+  const tall = r.slide ? 0.94 : 1 + Math.min(0.32, Math.abs(r.ground || r.rope ? 0 : r.vy) / 3800) - land * 0.38;
+  g.scale(r.face * 1.28 * (r.slide ? 1.3 : 1 / Math.sqrt(tall)), 1.28 * tall);
+  if (flip) { g.translate(0, -24); g.rotate(flip * Math.PI * 2); g.translate(0, 24); }
   if (r.slope && r.ground) g.rotate(-r.slope * r.face * 0.35);
   const neck = [Math.sin(q.lean) * 16, q.hip - Math.cos(q.lean) * 16];
   const [a1, a2] = q.arms, [l1, l2] = q.legs;

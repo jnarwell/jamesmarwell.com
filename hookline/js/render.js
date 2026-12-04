@@ -24,6 +24,7 @@ function itemIcon(g, item, x, y, s) {
 
 export function makeRenderer(canvas, track) {
   const g = canvas.getContext('2d'), scenery = makeScenery(track);
+  let moves = new Map(), firstRound = null;
   let bits = [], trails = new Map(), shake = 0, flash = null, last = 0;
 
   const burst = (x, y, color, n, speed, life = 0.5, size = 7) => {
@@ -44,7 +45,7 @@ export function makeRenderer(canvas, track) {
     const jumped = old[0] && Math.hypot(old[0].x - r.x, old[0].y - r.y) > 150;
     trails = new Map(trails).set(p.id, [{ x: r.x, y: r.y }, ...(jumped ? [] : old)].slice(0, 16));
     if (!p.alive) return;
-    const fast = Math.hypot(r.vx, r.vy) > 700;
+    const fast = Math.hypot(r.vx, r.vy) > 950;
     if (r.ground && Math.abs(r.vx) > 300 && Math.random() < dt * (r.slide ? 60 : 14)) bits = [...bits, { x: r.x - r.face * 12, y: r.y - 3, vx: -r.vx * 0.15, vy: -40 - Math.random() * 60, t: 0.35, life: 0.35, size: 6, color: r.slide ? C.trim : C.white }];
     if (fast && trails.get(p.id).length > 3) {
       const pts = trails.get(p.id);
@@ -54,12 +55,34 @@ export function makeRenderer(canvas, track) {
     }
   }
 
+  // Landing squash and the flip on a second jump, worked out from how each runner moves.
+  function motion(p, dt) {
+    const o = moves.get(p.id) ?? { land: 0, flip: 0, vy: 0, ground: true };
+    const landed = p.r.ground && !o.ground && o.vy > 500, flipped = !p.r.ground && !o.ground && !p.r.rope && p.r.vy < -500 && p.r.vy < o.vy - 300;
+    const next = { land: landed ? 1 : Math.max(0, o.land - dt * 6), flip: p.r.ground || p.r.rope ? 0 : flipped ? 0.001 : o.flip && o.flip + dt * 2.6 < 1 ? o.flip + dt * 2.6 : 0, vy: p.r.vy, ground: p.r.ground };
+    moves = new Map(moves).set(p.id, next);
+    if (landed) bits = [...bits, ...[-1, 1].flatMap(d => [1, 2, 3].map(n => ({ x: p.r.x, y: p.r.y - 4, vx: d * n * 110, vy: -60 * n, t: 0.35, life: 0.35, size: 10, color: C.white })))];
+    return next;
+  }
+
   function drawWorld(w, me, time, dt) {
     for (const pad of track.pads) for (let x = 0; x < pad.w; x += 32) {
       const on = (Math.floor(time * 12) - x / 32) % 5 === 0;
       g.fillStyle = on ? C.white : '#ff5a36'; g.beginPath();
-      const y = pad.y + TILE, dir = pad.y > track.h * TILE / 2 ? 1 : -1, cx = pad.x + x + 16;
+      const y = pad.y + TILE, { dir } = pad, cx = pad.x + x + 16;
       g.moveTo(cx - 9 * dir, y); g.lineTo(cx + 2 * dir, y); g.lineTo(cx + 11 * dir, y + 5); g.lineTo(cx + 2 * dir, y + 10); g.lineTo(cx - 9 * dir, y + 10); g.lineTo(cx, y + 5); g.fill();
+    }
+    for (const l of track.launchers) for (let x = 8; x < l.w; x += 44) {
+      const up = (time * 2.4 + x / 200) % 1, y = l.y + TILE;
+      g.fillStyle = '#ff5a36'; g.fillRect(l.x + x, y - 5, 30, 11);
+      g.strokeStyle = '#ff5a36'; g.lineWidth = 7; g.lineCap = g.lineJoin = 'round'; g.globalAlpha = 1 - up;
+      g.beginPath(); g.moveTo(l.x + x + 2, y - 18 - up * 130); g.lineTo(l.x + x + 15, y - 32 - up * 130); g.lineTo(l.x + x + 28, y - 18 - up * 130); g.stroke(); g.globalAlpha = 1;
+    }
+    for (const s of track.signs) {
+      const text = (touch ? { down: 'Slide', hook: 'Hold Hook' } : { down: '↓ slide', hook: 'Hold X' })[s.action];
+      g.font = font(30); const w2 = g.measureText(text).width / 2 + 16;
+      g.fillStyle = C.trim; g.strokeStyle = C.ink; g.lineWidth = 4; g.beginPath(); g.roundRect(s.x - w2, s.y - 22, w2 * 2, 44, 6); g.fill(); g.stroke();
+      g.fillStyle = C.ink; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, s.x, s.y + 2);
     }
     track.boxes.forEach((b, i) => {
       if (w.boxes[i] > 0) return;
@@ -74,11 +97,11 @@ export function makeRenderer(canvas, track) {
       for (const [c, lw] of [[C.ink, 7], [C.white, 3]]) { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.moveTo(x, y); g.lineTo(p.r.rope.x, p.r.rope.y); g.stroke(); }
       g.fillStyle = LOOKS[p.look]; g.beginPath(); g.arc(p.r.rope.x, p.r.rope.y, 7, 0, 7); g.fill(); g.stroke();
     }
-    for (const p of w.players) runnerFx(p, dt);
-    for (const p of w.players) if (p.alive && p.id !== me) drawRunner(g, p.r, p.look, time, trails.get(p.id));
+    for (const p of w.players) { runnerFx(p, dt); motion(p, dt); }
+    for (const p of w.players) if (p.alive && p.id !== me) drawRunner(g, p.r, p.look, time, trails.get(p.id), moves.get(p.id));
     const mine = w.players.find(p => p.id === me);
-    if (mine?.alive) drawRunner(g, mine.r, mine.look, time, trails.get(me));
-    for (const p of w.players) if (p.alive) label(g, p.id === me ? '▼' : p.name, p.r.x, p.r.y - 78, p.id === me ? 20 : 19, { color: LOOKS[p.look], edge: 5 });
+    if (mine?.alive) drawRunner(g, mine.r, mine.look, time, trails.get(me), moves.get(me));
+    for (const p of w.players) if (p.alive) label(g, p.id === me ? '▼' : p.name, p.r.x, p.r.y - 94, p.id === me ? 20 : 19, { color: LOOKS[p.look], edge: 5 });
     for (const s of w.shots) { g.save(); g.translate(s.x, s.y); g.rotate(s.a ?? 0); itemIcon(g, 'rocket', 0, 0, 1.2); g.restore(); if (Math.random() < dt * 60) bits = [...bits, { x: s.x, y: s.y, vx: 0, vy: 0, t: 0.4, life: 0.4, size: 11, color: C.white }]; }
     bits = bits.flatMap(b => (b.t > dt ? [{ ...b, x: b.x + b.vx * dt, y: b.y + b.vy * dt, vy: b.vy + 500 * dt, t: b.t - dt }] : []));
     for (const b of bits) { g.fillStyle = b.color; g.globalAlpha = Math.min(1, b.t / b.life * 1.5); const s = b.size * b.t / b.life; g.fillRect(b.x - s / 2, b.y - s / 2, s, s); }
@@ -111,6 +134,19 @@ export function makeRenderer(canvas, track) {
       g.fillStyle = C.ink; g.beginPath(); g.roundRect(120, base - 58, 300, 30, 8); g.fill();
       g.fillStyle = C.trim; if (mine.r.boost > 0.01) { g.beginPath(); g.roundRect(126, base - 52, 288 * mine.r.boost, 18, 4); g.fill(); }
       label(g, 'Boost', 124, base - 76, 26, { align: 'left' });
+    }
+    firstRound = me ? firstRound ?? w.round : null;
+    if (mine && !touch && (w.phase === 'count' || w.round <= firstRound + 1) && (mine.alive || w.phase === 'count')) {
+      const keys = [['← →', 'run'], ['Space', 'jump ×2'], ['↓', 'slide'], ['X', 'hold to swing'], ['Shift', 'boost'], ['C', 'item']];
+      g.font = font(28);
+      const sizes = keys.map(([k, t]) => [g.measureText(k).width + 24, g.measureText(t).width]);
+      let x = VIEW.w / 2 - sizes.reduce((n, [a, b]) => n + a + b + 42, -32) / 2;
+      keys.forEach(([k, t], i) => {
+        g.fillStyle = C.white; g.strokeStyle = C.ink; g.lineWidth = 4; g.beginPath(); g.roundRect(x, 104, sizes[i][0], 42, 7); g.fill(); g.stroke();
+        g.fillStyle = C.ink; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = font(28); g.fillText(k, x + sizes[i][0] / 2, 127);
+        label(g, t, x + sizes[i][0] + 10, 127, 28, { align: 'left', edge: 6 });
+        x += sizes[i][0] + sizes[i][1] + 42;
+      });
     }
     const mid = VIEW.h * 0.36;
     if (w.phase === 'count') { const k = Math.ceil(w.t); label(g, String(k), VIEW.w / 2, mid, 190 + (w.t % 1) * 90, { color: C.trim }); }

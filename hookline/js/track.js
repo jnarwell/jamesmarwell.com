@@ -4,39 +4,41 @@ export const AIR = 0, SOLID = 1, HOOK = 2, UP = 3, DOWN = 4; // UP is a / slope,
 export const isSolid = cell => cell === SOLID || cell === HOOK;
 
 // Everything is solid until carved. Rectangles are [x, y, w, h] in tiles; later steps draw over earlier ones.
+// Three floors down to the right, each ending in a drop, then back left and up on launch pads.
 export const ROOFTOPS = {
-  name: 'Rooftops', w: 220, h: 38,
+  name: 'Rooftops', w: 272, h: 64,
   build: [
-    [AIR, 4, 21, 212, 12],    // lower street, run right
-    [AIR, 4, 6, 212, 12],     // upper street, run left
-    [AIR, 196, 6, 20, 27],    // climb
-    [AIR, 4, 6, 16, 27],      // drop
-    // lower street
-    [SOLID, 43, 30, 6, 3], [SOLID, 56, 31, 3, 2], [SOLID, 66, 29, 4, 4],
-    [SOLID, 80, 27, 9, 5],    // slide under or go over
-    [AIR, 104, 33, 20, 3], [HOOK, 98, 21, 30, 2],
-    [SOLID, 138, 30, 5, 3], [SOLID, 146, 27, 5, 2], [SOLID, 154, 30, 5, 3],
-    [HOOK, 168, 21, 16, 2], [SOLID, 172, 29, 6, 4],
-    // climb
-    [SOLID, 201, 30, 15, 3], [SOLID, 207, 27, 9, 3], [SOLID, 212, 24, 4, 3], [SOLID, 201, 21, 5, 1],
-    // upper street
-    [SOLID, 172, 16, 3, 2], [HOOK, 146, 6, 22, 2], [SOLID, 152, 13, 8, 5],
-    [SOLID, 122, 12, 10, 5],  // slide under or go over
-    [SOLID, 104, 15, 4, 3], [SOLID, 94, 13, 5, 1], [HOOK, 62, 6, 24, 2], [SOLID, 68, 14, 4, 4], [SOLID, 78, 14, 4, 4],
-    [SOLID, 52, 15, 6, 3],
-    // drop
-    [SOLID, 14, 25, 6, 1],
+    [AIR, 6, 4, 109, 12], [AIR, 101, 16, 14, 2],    // 1: top, right, drop
+    [AIR, 90, 18, 100, 12], [AIR, 176, 30, 14, 2],  // 2: right, drop
+    [AIR, 165, 32, 100, 12], [AIR, 251, 44, 14, 2], // 3: right, drop
+    [AIR, 128, 46, 137, 12], [AIR, 128, 44, 11, 2], // 4: bottom, left, launch
+    [AIR, 57, 32, 82, 12], [AIR, 57, 30, 11, 2],    // 5: left, launch
+    [AIR, 6, 18, 62, 12], [AIR, 6, 16, 12, 2],      // 6: left, launch to the top
+    // 1
+    [SOLID, 46, 12, 6, 4], [SOLID, 68, 12, 3, 4], [SOLID, 84, 9, 8, 6],
+    // 2
+    [HOOK, 116, 18, 28, 2], [SOLID, 126, 24, 10, 6], [SOLID, 152, 22, 8, 7], [SOLID, 172, 26, 4, 4],
+    // 3
+    [HOOK, 204, 32, 30, 2], [SOLID, 212, 38, 3, 6], [SOLID, 226, 38, 3, 6],
+    // 4
+    [SOLID, 234, 54, 6, 4], [AIR, 194, 58, 22, 3], [HOOK, 190, 46, 32, 2], [SOLID, 168, 50, 8, 7], [SOLID, 152, 54, 3, 4],
+    // 5
+    [HOOK, 84, 32, 28, 2], [SOLID, 92, 38, 10, 6],
+    // 6
+    [SOLID, 34, 26, 3, 4],
   ],
   // [kind, x, y, n]: n slope tiles from the left end, filled solid underneath
   ramps: [
-    [UP, 40, 32, 3], [DOWN, 49, 30, 3], [UP, 168, 32, 4], [DOWN, 178, 29, 4],
-    [UP, 198, 32, 3], [UP, 204, 29, 3], [UP, 209, 26, 3],
-    [DOWN, 58, 15, 3], [UP, 49, 17, 3],
+    [UP, 42, 15, 4], [DOWN, 52, 12, 4], [UP, 168, 29, 4],
+    [DOWN, 240, 54, 4], [UP, 230, 57, 4],
   ],
-  pads: [[90, 32, 10], [158, 32, 8], [184, 17, 8], [110, 17, 8], [24, 17, 10]],
-  boxes: [[62, 27], [114, 29], [148, 24], [180, 30], [164, 14], [116, 14], [74, 11], [32, 15]],
-  line: [[24, 31], [196, 31], [206, 28], [212, 22], [202, 17], [190, 16], [20, 16], [12, 18], [10, 29], [24, 31]],
-  start: [36, 33],
+  pads: [[72, 15, 8, 1], [140, 29, 8, 1], [192, 43, 8, 1], [218, 57, 8, -1], [142, 57, 6, -1], [114, 43, 8, -1], [42, 29, 8, -1]],
+  launchers: [[128, 57, 11], [57, 43, 11], [6, 29, 12]],
+  boxes: [[76, 12], [147, 26], [220, 40], [224, 54], [160, 53], [97, 35], [48, 26], [60, 10]],
+  signs: [[79, 13, 'down'], [113, 25, 'hook'], [148, 27, 'down'], [201, 39, 'hook'], [224, 50, 'hook'], [180, 55, 'down'], [115, 39, 'hook']],
+  line: [[12, 12], [28, 14], [100, 14], [108, 22], [112, 28], [175, 28], [183, 36], [187, 42], [250, 42], [258, 50], [257, 56],
+    [138, 56], [133, 50], [131, 40], [122, 42], [68, 42], [62, 36], [60, 26], [54, 28], [18, 28], [12, 22], [12, 12]],
+  start: [34, 16],
 };
 
 export function buildTrack(def) {
@@ -64,7 +66,9 @@ export function buildTrack(def) {
   }
   return Object.freeze({
     name: def.name, w: def.w, h: def.h, cells, segs, length,
-    pads: def.pads.map(([x, y, w]) => ({ x: px(x), y: px(y), w: px(w) })),
+    pads: def.pads.map(([x, y, w, dir]) => ({ x: px(x), y: px(y), w: px(w), dir })),
+    launchers: def.launchers.map(([x, y, w]) => ({ x: px(x), y: px(y), w: px(w) })),
+    signs: def.signs.map(([x, y, action]) => ({ x: px(x), y: px(y), action })),
     boxes: def.boxes.map(([x, y]) => ({ x: px(x), y: px(y) })),
     start: { x: px(def.start[0]), y: px(def.start[1]) },
   });

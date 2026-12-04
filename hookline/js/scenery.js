@@ -2,7 +2,7 @@ import { TILE as T, VIEW } from './config.js';
 import { AIR, DOWN, HOOK, UP, isSolid } from './track.js';
 import { C } from './palette.js';
 
-const CHUNK = 16;
+const CHUNK = 16, KEEP = matchMedia('(pointer: coarse)').matches ? 26 : 44;
 const hash = (x, y) => { const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); };
 const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: Math.ceil(w), height: Math.ceil(h) });
 
@@ -85,16 +85,16 @@ export function makeScenery(track) {
     }
   }
 
-  function chunk(i, scale) {
-    const key = `${i}:${scale}`;
+  function chunk(i, j, scale) {
+    const key = `${i}:${j}:${scale}`;
     if (chunks.has(key)) return chunks.get(key);
-    const cv = canvas((CHUNK * T + 4) * scale, track.h * T * scale), g = cv.getContext('2d');
-    g.scale(scale, scale); g.translate(2 - i * CHUNK * T, 0);
-    const each = (fn, pad = 0) => { for (let r = 0; r < track.h; r++) for (let c = i * CHUNK - pad; c < (i + 1) * CHUNK + pad; c++) fn(c, r, cell(c, r)); };
-    each((c, r, k) => { if (c % 3 === 0 && isSolid(k) && cell(c, r - 1) === AIR && cell(c, r - 5) === AIR) drawProp(g, c, r); }, 4);
+    const size = (CHUNK * T + 4) * scale, cv = canvas(size, size), g = cv.getContext('2d');
+    g.scale(scale, scale); g.translate(2 - i * CHUNK * T, 2 - j * CHUNK * T);
+    const each = (fn, pad, below = pad) => { for (let r = j * CHUNK - pad; r < (j + 1) * CHUNK + below; r++) for (let c = i * CHUNK - pad; c < (i + 1) * CHUNK + pad; c++) fn(c, r, cell(c, r)); };
+    each((c, r, k) => { if (c % 3 === 0 && isSolid(k) && cell(c, r - 1) === AIR && cell(c, r - 5) === AIR) drawProp(g, c, r); }, 4, 7);
     each((c, r, k) => { if (k !== AIR) drawCell(g, c, r, k); }, 1);
     each((c, r, k) => drawEdges(g, c, r, k), 1);
-    if (chunks.size > 14) chunks.delete(chunks.keys().next().value);
+    if (chunks.size > KEEP) chunks.delete(chunks.keys().next().value);
     chunks.set(key, cv);
     return cv;
   }
@@ -112,10 +112,10 @@ export function makeScenery(track) {
       }
     },
     front(g, cam, scale) {
-      const left = cam.x - VIEW.w / 2, size = CHUNK * T;
-      for (let i = Math.max(0, Math.floor(left / size)); i <= Math.min(Math.ceil(track.w / CHUNK) - 1, Math.floor((left + VIEW.w) / size)); i++) {
-        g.drawImage(chunk(i, scale), i * size - 2, 0, size + 4, track.h * T);
-      }
+      const size = CHUNK * T, left = cam.x - VIEW.w / 2, top = cam.y - VIEW.h / 2;
+      const range = (from, span, cells) => [Math.max(0, Math.floor(from / size)), Math.min(Math.ceil(cells / CHUNK) - 1, Math.floor((from + span) / size))];
+      const [i0, i1] = range(left, VIEW.w, track.w), [j0, j1] = range(top, VIEW.h, track.h);
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) g.drawImage(chunk(i, j, scale), i * size - 2, j * size - 2, size + 4, size + 4);
       const w = track.w * T, h = track.h * T, far = VIEW.w;
       g.fillStyle = C.wall;
       g.fillRect(-far, h - 1, w + far * 2, far); g.fillRect(-far, -far, w + far * 2, far + 1);

@@ -5,8 +5,8 @@ export const NO_INPUT = Object.freeze({ left: false, right: false, down: false, 
 
 // x is the middle of the runner, y is the feet.
 export function newRunner(track, slot = 0) {
-  const x = track.start.x - slot * 34, y = track.start.y;
-  return { x, y, vx: 0, vy: 0, face: 1, ground: true, air: 0, wall: 0, airJump: true, slide: false, slope: 0, lift: 0,
+  const x = track.start.x - slot * 46, y = track.start.y;
+  return { x, y, vx: 0, vy: 0, face: 1, ground: true, air: 0, wall: 0, airJump: true, slide: false, slideRest: 0, cut: false, slope: 0, lift: 0,
     rope: null, boost: 0.5, stun: 0, push: 0, heldJump: false, heldHook: false, s: progress(track, x, y, track.start.x - track.segs[0].x) };
 }
 
@@ -82,9 +82,12 @@ export function stepRunner(p, rawInput, track) {
   let face = dir || p.face, { airJump } = p;
 
   const boosting = input.boost && p.boost > 0 && dir !== 0;
-  let vx = runSpeed(p.vx, dir, p.ground, slide, boosting, p.push) - p.slope * (slide ? M.slopeSlide : M.slopeRun) * DT, vy = p.vy;
+  let vx = runSpeed(p.vx, dir, p.ground, slide, boosting, p.push) - p.slope * (slide ? M.slideSlope : M.slopeRun) * DT, vy = p.vy;
 
-  let rope = input.hook ? p.rope : null;
+  const kick = slide && !p.slide && p.ground && p.slideRest <= 0 && Math.abs(vx) > 250;
+  if (kick) vx = Math.sign(vx) * Math.max(Math.abs(vx), Math.min(Math.abs(vx) + M.slideKick, M.slideTop));
+
+  let rope = input.hook ? p.rope : null, { cut } = p;
   if (pressHook) {
     rope = castHook(track, p.x, p.y - h / 2, face);
     if (rope) { // carry all speed into the swing
@@ -94,17 +97,18 @@ export function stepRunner(p, rawInput, track) {
   }
 
   if (pressJump) {
+    cut = true;
     if (rope) { rope = null; vy = Math.min(vy, 0) - M.airJump * 0.6; }
     else if (p.ground || p.air < M.coyote) vy = -M.jump;
     else if (p.wall) { vx = -p.wall * M.wallJumpX; vy = -M.wallJumpY; face = -p.wall; airJump = true; }
     else if (airJump) { vy = -M.airJump; airJump = false; }
-  } else if (!input.jump && p.heldJump && vy < 0 && !p.rope) vy *= M.jumpCut;
+  } else if (!input.jump && p.heldJump && vy < 0 && cut && !p.rope) { vy *= M.jumpCut; cut = false; }
 
   vy = Math.min(vy + M.gravity * DT, M.maxFall);
   if (p.wall && dir === p.wall && !rope && vy > M.wallSlide) vy = M.wallSlide;
   if (rope) ({ vx, vy, rope } = swing({ ...p, rope }, h, vx + face * M.hookPump * DT, vy));
   const speed = Math.hypot(vx, vy);
-  if (speed > M.maxSpeed) { vx *= M.maxSpeed / speed; vy *= M.maxSpeed / speed; }
+  if (rope && speed > M.maxSpeed) { vx *= M.maxSpeed / speed; vy *= M.maxSpeed / speed; }
 
   const lift = p.lift && SLOPE_LIFT;
   const mx = moveX(track, p.x, p.y, h, vx * DT, lift);
@@ -112,13 +116,15 @@ export function stepRunner(p, rawInput, track) {
   const under = vy >= 0 ? slopeAt(track, mx.x, p.y, SLOPE_LIFT + Math.abs(vx * DT), (sticky ? Math.abs(vx * DT) + 4 : 0) + vy * DT) : null;
   const my = under ? { y: under.y, hit: 1 } : moveY(track, mx.x, p.y, h, vy * DT, lift);
   const ground = my.hit > 0;
+  const over = list => ground && list.some(a => mx.x > a.x && mx.x < a.x + a.w && Math.abs(my.y - a.y - TILE) < 4);
+  const onPad = over(track.pads), launched = over(track.launchers);
   const side = mx.hit || (dir && blocked(track, mx.x + dir * 2, my.y, h, SLOPE_LIFT) ? dir : 0);
-  const onPad = ground && track.pads.some(a => mx.x > a.x && mx.x < a.x + a.w && Math.abs(my.y - a.y - TILE) < 4);
 
   return {
-    x: mx.x, y: my.y, vx: mx.hit ? 0 : vx, vy: my.hit ? 0 : vy, face, ground,
-    air: ground ? 0 : (vy < 0 && p.ground ? 1 : p.air + DT), wall: ground ? 0 : side,
-    airJump: ground || Boolean(rope) || airJump, slide, rope,
+    x: mx.x, y: my.y, vx: mx.hit ? 0 : vx, vy: launched ? -M.launch : my.hit ? 0 : vy, face, ground: ground && !launched,
+    air: launched ? 1 : ground ? 0 : (vy < 0 && p.ground ? 1 : p.air + DT), wall: ground ? 0 : side,
+    airJump: ground || Boolean(rope) || airJump, slide, rope, cut: cut && !launched && !ground,
+    slideRest: kick ? M.slideRest : Math.max(0, p.slideRest - DT),
     slope: under ? under.rise : 0, lift: under ? 4 : Math.max(0, p.lift - 1),
     boost: clamp(p.boost + (onPad ? M.boostPad : 0) * DT - (boosting ? M.boostDrain * DT : 0), 0, 1),
     push: p.push, stun: Math.max(0, p.stun - DT), heldJump: input.jump, heldHook: input.hook,

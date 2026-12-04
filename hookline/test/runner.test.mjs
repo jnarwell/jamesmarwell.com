@@ -9,44 +9,66 @@ const track = buildTrack(ROOFTOPS);
 const run = (p, input, n) => { for (let i = 0; i < n; i++) p = stepRunner(p, { ...NO_INPUT, ...input }, track); return p; };
 const seeded = seed => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 
+const floor = track.start.y;
+
 test('running reaches top speed and stays on the floor', () => {
-  const p = run({ ...newRunner(track), x: 24 * 32 }, { right: true }, 30);
+  const p = run({ ...newRunner(track), x: 22 * 32 }, { right: true }, 30);
   assert.equal(Math.round(p.vx), MOVE.run);
-  assert.equal(p.y, track.start.y);
-  assert.ok(p.ground);
+  assert.equal(p.y, floor);
 });
 
-test('a held jump rises about four tiles, then lands', () => {
+test('a held jump rises more than seven tiles, then lands', () => {
   let p = newRunner(track), top = p.y;
-  for (let i = 0; i < 60; i++) { p = run(p, { jump: true }, 1); top = Math.min(top, p.y); }
-  assert.ok(track.start.y - top > 120 && track.start.y - top < 145, String(track.start.y - top));
+  for (let i = 0; i < 70; i++) { p = run(p, { jump: true }, 1); top = Math.min(top, p.y); }
+  assert.ok(floor - top > 225, String(floor - top));
   assert.ok(p.ground);
 });
 
 test('second jump works in the air, third does not', () => {
   let p = run(run(newRunner(track), { jump: true }, 15), {}, 2);
-  p = run(p, { jump: true }, 1); assert.ok(p.vy < -500);
-  p = run(p, {}, 15); const before = p.vy;
+  p = run(p, { jump: true }, 1); assert.ok(p.vy < -800);
+  p = run(p, {}, 8); const before = p.vy;
   p = run(p, { jump: true }, 1); assert.ok(p.vy >= before);
 });
 
+test('starting a slide gives a burst of speed', () => {
+  const p = { ...newRunner(track), x: 22 * 32, vx: MOVE.run };
+  assert.ok(run(p, { right: true, down: true }, 3).vx > MOVE.run + 200);
+});
+
+test('letting go keeps you gliding', () => {
+  assert.ok(run({ ...newRunner(track), x: 20 * 32, vx: MOVE.run }, {}, 20).vx > 600);
+});
+
 test('hook grabs a white ceiling and swings the runner forward', () => {
-  const p0 = { ...newRunner(track), x: 102 * 32, y: 31 * 32, vx: 600, ground: false, s: 78 * 32 };
+  const p0 = { ...newRunner(track), x: 112 * 32, y: 28 * 32, vx: 800, ground: false };
   const hooked = run(p0, { right: true, hook: true }, 1);
   assert.ok(hooked.rope);
-  assert.ok(run(hooked, { right: true, hook: true }, 30).x > p0.x + 200);
+  assert.ok(run(hooked, { right: true, hook: true }, 20).x > p0.x + 200);
 });
 
 test('running goes up and over a hill without stopping', () => {
   let p = newRunner(track), top = p.y;
-  for (let i = 0; i < 110 && p.x < 54 * 32; i++) { p = run(p, { right: true }, 1); top = Math.min(top, p.y); }
-  assert.equal(top, 30 * 32);
-  assert.ok(p.x >= 54 * 32 && p.vx > 450, `x ${p.x / 32} vx ${p.vx}`);
+  for (let i = 0; i < 110 && p.x < 58 * 32; i++) { p = run(p, { right: true }, 1); top = Math.min(top, p.y); }
+  assert.equal(top, 12 * 32);
+  assert.ok(p.x >= 58 * 32 && p.vx > 700, `x ${p.x / 32} vx ${p.vx}`);
 });
 
 test('sliding downhill is faster than running', () => {
-  const top = { ...newRunner(track), x: 48 * 32, y: 30 * 32, vx: 620, s: 24 * 32 };
-  assert.ok(run(top, { right: true, down: true }, 14).vx > run(top, { right: true }, 14).vx + 30);
+  const top = { ...newRunner(track), x: 51.5 * 32, y: 12 * 32, vx: 800 };
+  assert.ok(run(top, { right: true, down: true }, 10).vx > run(top, { right: true }, 10).vx + 200);
+});
+
+test('running off the first drop carries on to the next floor down', () => {
+  let p = { ...newRunner(track), x: 96 * 32, vx: MOVE.run, s: 88 * 32 };
+  p = run(p, { right: true }, 90);
+  assert.ok(p.y > 24 * 32 && p.x > 115 * 32, `${p.x / 32},${p.y / 32}`);
+});
+
+test('launch pads throw a runner up to the next floor', () => {
+  let p = { ...newRunner(track), x: 145 * 32, y: 58 * 32, vx: -MOVE.run, s: 400 * 32 }, top = p.y;
+  for (let i = 0; i < 70; i++) { p = run(p, { left: true }, 1); top = Math.min(top, p.y); }
+  assert.ok(top < 43 * 32 && p.y <= 44 * 32 && p.x < 128 * 32, `${p.x / 32},${p.y / 32}`);
 });
 
 test('input does nothing while stunned', () => {
