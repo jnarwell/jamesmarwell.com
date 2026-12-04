@@ -1,0 +1,112 @@
+@font-face {
+    font-family: 'ayuthaya';
+    src: url('./ayuthaya-regular.ttf') format('truetype');
+    font-display: swap;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0 auto;
+    max-width: 1240px;
+    padding: 0 32px 64px;
+    background: #282828;
+    color: rgba(255, 255, 255, 0.65);
+    font-family: 'ayuthaya', monospace;
+    letter-spacing: 1px;
+}
+
+header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    height: 80px;
+}
+
+header img {
+    display: block;
+    width: min(300px, 50vw);
+    margin-left: -8.7%; /* the logo file has blank space on its left */
+}
+
+h1, h2, p {
+    margin: 0;
+    font-weight: normal;
+}
+
+h1 {
+    font-size: 18px;
+    text-transform: uppercase;
+}
+
+main {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 48px 32px;
+    margin-top: 16px;
+}
+
+.game {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    align-content: start;
+    gap: 8px 24px;
+    color: inherit;
+    text-decoration: none;
+}
+
+/* With an odd number of games the newest takes the full row, so no row is left half empty. */
+.game:first-child:nth-last-child(odd) {
+    grid-column: 1 / -1;
+}
+
+.game img {
+    grid-column: 1 / -1;
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    margin-bottom: 8px;
+    outline: 1px solid rgba(255, 255, 255, 0.2);
+    transition: outline-color 0.15s;
+}
+
+.game:hover img,
+.game:focus-visible img {
+    outline-color: rgba(255, 255, 255, 0.8);
+}
+
+.game:focus-visible {
+    outline: none;
+}
+
+.game h2 {
+    color: rgba(255, 255, 255, 0.9);
+    font-size: 22px;
+    text-transform: uppercase;
+}
+
+.by {
+    font-size: 14px;
+}
+
+.game p {
+    grid-column: 1 / -1;
+    font-size: 15px;
+    line-height: 1.5;
+}
+
+@media (max-width: 720px) {
+    body {
+        padding: 0 16px 48px;
+    }
+
+    main {
+        grid-template-columns: 1fr;
+    }
+}
