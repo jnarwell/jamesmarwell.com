@@ -105,8 +105,8 @@ function startJoin() {
     message: (_, m) => joinMessage(m),
     fail: why => {
       mode = 'lost'; $('menu').hidden = false; $('play').hidden = true;
-      if (retries++ < 4) { say('Connection lost. Reconnecting…'); setTimeout(startJoin, 1500); return; }
-      say(why === 'peer-unavailable' ? 'That race isn’t running right now. Ask your friend for a new link.' : 'Couldn’t connect to the race.'); $('retry').hidden = false;
+      if (why !== 'full' && retries++ < 4) { say('Connection lost. Reconnecting…'); setTimeout(startJoin, 1500); return; }
+      say(why === 'no room' || why === 'host left' ? 'That race isn’t running right now. Ask your friend for a new link.' : why === 'full' ? 'That race is full.' : 'Couldn’t connect to the race.'); $('retry').hidden = false;
     },
   });
 }

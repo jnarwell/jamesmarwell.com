@@ -1,0 +1,27 @@
+[Unit]
+Description=Hookline game relay
+Requires=hookline-relay.socket
+
+[Service]
+ExecStart=/opt/hookline-relay/node/bin/node /opt/hookline-relay/server.js
+WorkingDirectory=/opt/hookline-relay
+Restart=always
+RestartSec=2
+DynamicUser=yes
+# No network of its own: it can answer the socket above but cannot reach the hub or anything else.
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+MemoryMax=300M
+TasksMax=40
+CPUQuota=100%
+
+[Install]
+WantedBy=multi-user.target

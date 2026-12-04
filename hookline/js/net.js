@@ -1,47 +1,49 @@
-// Devices connect straight to each other (WebRTC). PeerJS's public server only introduces them.
+// Players connect through a small relay (relay/server.js), so it works on any network that can open the page.
+import { RELAY } from './config.js';
 import { makeCode } from './protocol.js';
 
-const PREFIX = 'jamesmarwell-hookline-';
-const parse = data => { try { return JSON.parse(data); } catch { return null; } };
-const link = (conn, on) => {
-  conn.on('data', d => { const m = typeof d === 'string' && d.length < 60000 ? parse(d) : null; if (m) on.message(conn.peer, m); });
-  conn.on('close', () => on.leave(conn.peer));
-  conn.on('error', () => on.leave(conn.peer));
+const parse = text => { try { return JSON.parse(text); } catch { return null; } };
+const roomKey = () => {
+  const key = sessionStorage.getItem('room.key') ?? crypto.randomUUID();
+  sessionStorage.setItem('room.key', key);
+  return key;
 };
 
 export function hostRoom(wanted, on) {
-  let conns = new Map(), peer = null, closed = false;
-  const open = (code, tries) => {
-    peer = new window.Peer(PREFIX + code);
-    peer.on('open', () => on.ready(code));
-    peer.on('connection', conn => {
-      conn.on('open', () => { conns = new Map(conns).set(conn.peer, conn); });
-      link(conn, { ...on, leave: id => { conns = new Map([...conns].filter(([k]) => k !== id)); on.leave(id); } });
-    });
-    peer.on('disconnected', () => { if (!closed && !peer.destroyed) setTimeout(() => !peer.destroyed && peer.disconnected && peer.reconnect(), 1500); });
-    peer.on('error', e => {
-      if (e.type === 'unavailable-id' && tries > 0) { peer.destroy(); open(makeCode(), tries - 1); } else if (!peer.open) on.fail(e.type);
-    });
+  let ws = null, closed = false, code = wanted ?? makeCode(), opened = false, tries = 0;
+  const open = () => {
+    ws = new WebSocket(`${RELAY}/${code}?key=${roomKey()}`);
+    ws.onmessage = ({ data }) => {
+      if (data === 'ready') { opened = true; tries = 0; on.ready(code); return; }
+      if (data[0] === '-') { on.leave(data.slice(1)); return; }
+      const cut = data.indexOf('\n'), m = parse(data.slice(cut + 1));
+      if (data[0] === '>' && m) on.message(data.slice(1, cut), m);
+    };
+    ws.onclose = e => {
+      if (closed || e.code === 4010) return;
+      if (e.code === 4009) code = makeCode();
+      if (tries++ < (opened ? 20 : 3)) setTimeout(open, e.code === 4009 ? 0 : 1500); else on.fail(e.reason);
+    };
   };
-  open(wanted ?? makeCode(), 4);
+  open();
+  const send = text => { if (ws.readyState === 1 && ws.bufferedAmount < 60000) ws.send(text); };
   return {
-    send: (id, m) => { const c = conns.get(id); if (c?.open) c.send(JSON.stringify(m)); },
-    // A slow connection skips updates instead of falling further behind.
-    sendAll: m => { const text = JSON.stringify(m); for (const c of conns.values()) if (c.open && (c.dataChannel?.bufferedAmount ?? 0) < 20000) c.send(text); },
-    close: () => { closed = true; peer.destroy(); },
+    send: (id, m) => send(`${id}\n${JSON.stringify(m)}`),
+    sendAll: m => send(`*\n${JSON.stringify(m)}`),
+    close: () => { closed = true; ws.close(); },
   };
 }
 
 export function joinRoom(code, on) {
-  const peer = new window.Peer();
-  let conn = null, done = false;
-  const fail = why => { if (done) return; done = true; clearTimeout(wait); peer.destroy(); on.fail(why); };
+  const ws = new WebSocket(`${RELAY}/${code}`);
+  let done = false;
+  const fail = why => { if (done) return; done = true; clearTimeout(wait); ws.close(); on.fail(why); };
   const wait = setTimeout(() => fail('timeout'), 8000);
-  peer.on('open', () => {
-    conn = peer.connect(PREFIX + code, { reliable: true, serialization: 'raw' });
-    conn.on('open', () => { clearTimeout(wait); on.ready(); });
-    link(conn, { message: on.message, leave: () => fail('closed') });
-  });
-  peer.on('error', e => fail(e.type));
-  return { send: m => { if (conn?.open) conn.send(JSON.stringify(m)); }, drop: () => fail('closed'), close: () => { done = true; clearTimeout(wait); peer.destroy(); } };
+  ws.onmessage = ({ data }) => {
+    if (data === 'ready') { clearTimeout(wait); on.ready(); return; }
+    const m = parse(data);
+    if (m) on.message('host', m);
+  };
+  ws.onclose = e => fail(e.reason || 'closed');
+  return { send: m => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); }, drop: () => fail('closed'), close: () => { done = true; clearTimeout(wait); ws.close(); } };
 }

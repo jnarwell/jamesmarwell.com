@@ -23,3 +23,6 @@ export const RACE = {
   closeAfter: 25, closeRate: 0.022, closeMin: 0.3, saves: 1, grace: 0.8, trip: 0.6, freeze: 0.75,
   boxRespawn: 4, rocketSpeed: 1050, crateLife: 25,
 };
+
+const local = ['127.0.0.1', 'localhost'].includes(globalThis.location?.hostname);
+export const RELAY = local ? 'ws://127.0.0.1:8932' : 'wss://workhorse-1.tail7b7b47.ts.net';
