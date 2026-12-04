@@ -1,0 +1,48 @@
+{
+ "seed": 1013,
+ "policy": "titan",
+ "made": "2026-12-01T16:21:13Z",
+ "saves": [
+  {
+   "file": "y05.json",
+   "year": 2041,
+   "month": 60,
+   "bytes": 438433,
+   "nw": 33646,
+   "plants": 12,
+   "techs": 0,
+   "rivals_alive": 2
+  },
+  {
+   "file": "y15.json",
+   "year": 2051,
+   "month": 180,
+   "bytes": 773271,
+   "nw": 341961,
+   "plants": 99,
+   "techs": 12,
+   "rivals_alive": 2
+  },
+  {
+   "file": "y25.json",
+   "year": 2061,
+   "month": 300,
+   "bytes": 1135762,
+   "nw": 1452400,
+   "plants": 204,
+   "techs": 35,
+   "rivals_alive": 2
+  },
+  {
+   "file": "y40.json",
+   "year": 2076,
+   "month": 480,
+   "bytes": 1762879,
+   "nw": 23873978,
+   "plants": 621,
+   "techs": 76,
+   "rivals_alive": 0
+  }
+ ],
+ "seconds": 24.7
+}
