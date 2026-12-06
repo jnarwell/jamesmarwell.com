@@ -1359,16 +1359,19 @@ var SUNF = [0, .9, .9, .6, 1.3, 1.3, .9, .5], WINDF = [0, 1.3, .9, .5, .6, .6, 1
 
 // ---------- goods & markets ----------
 // Goods in chain order. Tier (GTIER): 0 raw (extracted), 1 intermediate (refined from raw), 2 component, 3 final product.
-var GOODS = ['energy', 'metals', 'silicon', 'lithium', 'rare', 'chips', 'batteries', 'steel', 'propellant', 'motors', 'engines', 'satellites', 'compute', 'ships',
-  'devices', 'humanoids', 'vehicles', 'gridpacks', 'roofs', 'terminals', 'models', 'implants'];
+var GOODS = ['energy', 'metals', 'silicon', 'lithium', 'rare', 'copper', 'chips', 'batteries', 'steel', 'propellant', 'motors', 'engines', 'satellites', 'compute', 'ships',
+  'inverters', 'accel', 'devices', 'humanoids', 'vehicles', 'gridpacks', 'roofs', 'terminals', 'models', 'implants', 'rides', 'charging', 'habitats'];
 var GNAME = { energy: 'Energy', metals: 'Metals', silicon: 'Silicon', lithium: 'Lithium', rare: 'Rare Earths', chips: 'Chips', batteries: 'Batteries', steel: 'Steel', propellant: 'Propellant',
   motors: 'Drive Units', engines: 'Engines', satellites: 'Satellites', compute: 'Compute', ships: 'Lift Ships', devices: 'Devices', humanoids: 'Humanoids', vehicles: 'Vehicles',
-  gridpacks: 'Gridpacks', roofs: 'Solar Roofs', terminals: 'Sat Terminals', models: 'AI Models', implants: 'Neural Implants' };
+  gridpacks: 'Gridpacks', roofs: 'Solar Roofs', terminals: 'Sat Terminals', models: 'AI Models', implants: 'Neural Implants',
+  copper: 'Copper', inverters: 'Inverters', accel: 'AI Accelerators', rides: 'Robotaxi Rides', charging: 'EV Charging', habitats: 'Habitat Modules' };
 var GCOL = { energy: '#ffd36b', metals: '#c7a58a', silicon: '#e9e2cf', lithium: '#7fe6d6', chips: '#8fb8ff', batteries: '#8ff0a4', devices: '#ff9fc6', humanoids: '#f4f7fb', compute: '#b59cff',
   rare: '#e0896a', steel: '#cdd6e0', propellant: '#7fc8ff', motors: '#ffb35c', engines: '#ff7a4c', satellites: '#a6d8f5', ships: '#dfe8f0', vehicles: '#ff6a8a', gridpacks: '#5fe0a0',
-  roofs: '#8aa8d0', terminals: '#6cd0c0', models: '#d29bff', implants: '#ffc8dc' };
+  roofs: '#8aa8d0', terminals: '#6cd0c0', models: '#d29bff', implants: '#ffc8dc',
+  copper: '#c9733f', inverters: '#c4e86a', accel: '#5f7dff', rides: '#58e0ff', charging: '#2fb86a', habitats: '#e8d2a8' };
 var GTIER = { energy: 0, metals: 0, silicon: 0, lithium: 0, rare: 0, chips: 1, batteries: 1, steel: 1, propellant: 1, motors: 2, engines: 2, satellites: 2, compute: 2, ships: 2,
-  devices: 3, humanoids: 3, vehicles: 3, gridpacks: 3, roofs: 3, terminals: 3, models: 3, implants: 3 };
+  devices: 3, humanoids: 3, vehicles: 3, gridpacks: 3, roofs: 3, terminals: 3, models: 3, implants: 3,
+  copper: 0, inverters: 2, accel: 2, rides: 3, charging: 3, habitats: 3 };
 var GTIER_NAME = ['Raw', 'Intermediate', 'Component', 'Final'];
 // the UI's three-tier view (outliner, flows, goods table): raw 0, intermediate and component 1, final 2
 var GOODS_TIERS = {}; for (var _gt in GTIER) GOODS_TIERS[_gt] = [0, 1, 1, 2][GTIER[_gt]];
@@ -1379,15 +1382,16 @@ var MKT = {
   rare: [15, 25, .04, .9, .8], steel: [25, 50, .035, .9, .8], propellant: [7.5, 40, .06, .7, .8], motors: [52, 12, .05, .9, .8], engines: [250, 2.5, .06, .8, .75],
   satellites: [165, 4, .07, .8, .75], ships: [1400, 1, .06, .7, .7], vehicles: [175, 14, .045, 1, .8], gridpacks: [150, 9, .07, .9, .75], roofs: [52, 12, .05, 1.1, .75],
   terminals: [52, 12, .07, 1, .75], models: [340, 4, .09, .8, .7], implants: [420, 4, .05, .6, .6],
+  copper: [9, 60, .05, .9, .8], inverters: [45, 14, .07, .8, .75], accel: [160, 6, .1, .7, .7], rides: [18, 40, .1, 1, .6], charging: [5.5, 60, .08, .8, .7], habitats: [320, 3, .08, .7, .6],
 };
 // demand per unit of town income index (the households that earn wages are the customers)
-var POPD = { energy: .07, devices: .05, compute: .06, humanoids: .004, vehicles: .004, roofs: .005, terminals: .004, models: .001, implants: .0008 };
+var POPD = { energy: .07, devices: .05, compute: .06, humanoids: .004, vehicles: .004, roofs: .005, terminals: .004, models: .001, implants: .0008, rides: .03, charging: .04 };
 // Regulated products: a company may only sell what its approvals allow each month (trial volume before approval).
 // cap/mo = (approved ? base x (1 + grow x years since approval) : trial) x every boost tech held
 var REG = { implants: { trial: .6, base: 4, grow: .12, approve: 't_approve', boost: { t_vision: 1.5, m_regaffairs: 1.5, t_elective: 3 } } };
 // Off-world market: goods your launches carry to orbit (Orbital Refilling) and to Mars (Mars Base), at a premium on the world price.
 // prem = Mars premium; orbit pays half the premium. Each launch adds CARGO_PER_LAUNCH units of cargo room.
-var OFFW = { humanoids: 2.2, steel: 2.4, gridpacks: 2, roofs: 2, vehicles: 1.8, motors: 1.8, terminals: 1.6, devices: 1.6 };
+var OFFW = { humanoids: 2.2, steel: 2.4, gridpacks: 2, roofs: 2, vehicles: 1.8, motors: 1.8, terminals: 1.6, devices: 1.6, habitats: 2.6 };
 var CARGO_PER_LAUNCH = 6, SATS_PER_LAUNCH = 4, SAT_ORBIT = 3, MARS_CARGO = 150; // SAT_ORBIT: constellation size added per satellite unit
 
 // ---------- buildings ----------
@@ -1406,6 +1410,7 @@ var B = {
   silica: { name: 'Silica Works', cost: 720, months: 3, up: 5.0, jobs: .8, energy: -3, out: { silicon: 12 }, on: 'sand', cat: 'extraction' },
   lithium: { name: 'Lithium Field', cost: 1080, months: 4, up: 7.5, jobs: .8, energy: -5, out: { lithium: 8 }, on: 'salt', tech: 't_batt', cat: 'extraction' },
   rareworks: { name: 'Rare Earth Works', cost: 1500, months: 5, up: 9.0, jobs: 1.0, energy: -8, out: { rare: 6 }, on: 'ore', tech: 't_motor', cat: 'extraction', look: 'mine' },
+  coppermine: { name: 'Copper Mine', cost: 1300, months: 4, up: 8.0, jobs: 1.1, energy: -6, out: { copper: 10 }, on: 'ore', tech: 't_copper', cat: 'extraction', look: 'mine' },
   recycler: { name: 'Urban Recycler', cost: 2100, months: 5, up: 9.0, jobs: 1.4, energy: -6, out: { metals: 4, lithium: 2, rare: 1 }, on: 'town', tech: 't_recycle', cat: 'extraction' },
   fab: { name: 'Chip Fab', cost: 4200, months: 8, up: 25.0, jobs: 2, energy: -30, inp: { silicon: 10 }, out: { chips: 5 }, on: 'flat', cat: 'industry' },
   gigafab: { name: 'Gigafab', cost: 19800, months: 14, up: 80.0, jobs: 3, energy: -90, inp: { silicon: 30 }, out: { chips: 22 }, on: 'flat', tech: 't_highna', cat: 'industry' },
@@ -1415,17 +1420,24 @@ var B = {
   propplant: { name: 'Propellant Plant', cost: 1500, months: 5, up: 8.0, jobs: .4, energy: -40, out: { propellant: 14 }, on: 'water', tech: 't_methalox', cat: 'industry', look: 'smr' },
   motorplant: { name: 'Drive Unit Plant', cost: 3000, months: 6, up: 14.0, jobs: 1.6, energy: -10, inp: { steel: 2, rare: 2, chips: 1 }, out: { motors: 5 }, on: 'flat', tech: 't_motor', cat: 'industry', look: 'devices' },
   engineworks: { name: 'Engine Works', cost: 6000, months: 10, up: 30.0, jobs: 2, energy: -25, inp: { steel: 4, chips: 3, rare: 1 }, out: { engines: 2 }, on: 'flat', tech: 't_methalox', cat: 'industry', look: 'fab' },
+  invplant: { name: 'Inverter Plant', cost: 3000, months: 6, up: 12.0, jobs: 1.5, energy: -12, inp: { copper: 2, silicon: 3, chips: 1 }, out: { inverters: 5 }, on: 'flat', tech: 't_inverter', cat: 'industry', look: 'devices' },
   dc: { name: 'Datacenter', cost: 6000, months: 8, up: 35.0, jobs: .4, energy: -45, inp: { chips: 2 }, out: { compute: 40 }, on: 'water', tech: 't_hyper', cat: 'compute' },
+  accelfab: { name: 'Accelerator Fab', cost: 6000, months: 10, up: 30.0, jobs: 1.2, energy: -40, inp: { chips: 4, copper: 1 }, out: { accel: 3 }, on: 'flat', tech: 't_accel', cat: 'compute', look: 'fab' },
   devices: { name: 'Device Assembly', cost: 2400, months: 5, up: 12.5, jobs: 3, energy: -8, inp: { chips: 3, batteries: 2, metals: 2 }, out: { devices: 12 }, on: 'flat', tech: 't_batt', cat: 'products' },
   robot: { name: 'Humanoid Works', cost: 5400, months: 8, up: 30.0, jobs: 3, energy: -20, inp: { motors: 2, chips: 3, batteries: 3 }, out: { humanoids: 5 }, on: 'flat', tech: 't_human', cat: 'products' },
   evworks: { name: 'Vehicle Works', cost: 6600, months: 10, up: 30.0, jobs: 4, energy: -20, inp: { batteries: 4, motors: 2, steel: 3, chips: 2 }, out: { vehicles: 4 }, on: 'flat', tech: 't_ev', cat: 'products', look: 'gigafab' },
   packline: { name: 'Gridpack Line', cost: 4200, months: 7, up: 18.0, jobs: 1.8, energy: -12, inp: { batteries: 6, steel: 1, chips: 1 }, out: { gridpacks: 3 }, on: 'flat', tech: 't_storage', cat: 'products', look: 'battery' },
+  megafactory: { name: 'Megafactory', cost: 10000, months: 12, up: 35.0, jobs: 2.2, energy: -30, inp: { batteries: 8, inverters: 2 }, out: { gridpacks: 5 }, on: 'flat', tech: 't_megapack', cat: 'products', look: 'battery' },
   roofworks: { name: 'Solar Roof Works', cost: 3000, months: 6, up: 12.0, jobs: 2.5, energy: -8, inp: { silicon: 6, steel: 1, batteries: 1 }, out: { roofs: 5 }, on: 'flat', tech: 't_roof', cat: 'products', look: 'silica' },
   termfab: { name: 'Terminal Factory', cost: 2700, months: 5, up: 10.0, jobs: 2, energy: -6, inp: { chips: 1, steel: 1, metals: 1 }, out: { terminals: 5 }, on: 'flat', tech: 't_terminal', cat: 'products', look: 'devices' },
+  charger: { name: 'Supercharger Station', cost: 2400, months: 4, up: 10.0, jobs: .2, energy: -40, inp: { inverters: 1, gridpacks: .2 }, out: { charging: 40 }, on: 'town3', tech: 't_charger', cat: 'mobility', look: 'solar' },
+  robotaxi: { name: 'Robotaxi Depot', cost: 5000, months: 8, up: 20.0, jobs: 1.0, energy: -10, inp: { vehicles: 1, accel: .5, models: .2 }, out: { rides: 30 }, on: 'town3', tech: 't_robotaxi', cat: 'mobility', look: 'hub' },
   training: { name: 'Training Cluster', cost: 12000, months: 12, up: 50.0, jobs: .5, energy: -60, inp: { compute: 80 }, out: { models: 4 }, on: 'flat', tech: 't_frontier', cat: 'compute', look: 'dc' },
+  supercluster: { name: 'Supercluster', cost: 22000, months: 14, up: 70.0, jobs: .6, energy: -100, inp: { compute: 60, accel: 1 }, out: { models: 5 }, on: 'water', tech: 't_colossus', cat: 'compute', look: 'dc' },
   lab: { name: 'Model Lab', cost: 9000, months: 10, up: 40.0, jobs: .6, energy: -35, inp: { compute: 60 }, research: .35, on: 'flat', tech: 't_models', cat: 'compute' },
   clinic: { name: 'Neurotech Clinic', cost: 7200, months: 12, up: 35.0, jobs: 1.5, energy: -10, inp: { chips: 2, models: 1, batteries: 1 }, out: { implants: 2 }, reg: true, on: 'town3', tech: 't_bci', cat: 'compute', look: 'lab' },
   satline: { name: 'Satellite Line', cost: 4800, months: 8, up: 22.0, jobs: 1.5, energy: -15, inp: { chips: 4, batteries: 2, steel: 2 }, out: { satellites: 3 }, on: 'flat', tech: 't_sat', cat: 'space', look: 'fab' },
+  habworks: { name: 'Habitat Works', cost: 7000, months: 10, up: 30.0, jobs: 2.0, energy: -20, inp: { steel: 6, gridpacks: 1, inverters: 2 }, out: { habitats: 2 }, on: 'water', tech: 't_habitat', cat: 'space', look: 'gigafab' },
   rocketyard: { name: 'Rocket Yard', cost: 9000, months: 12, up: 40.0, jobs: 2.5, energy: -20, inp: { steel: 12, engines: 3 }, out: { ships: 1 }, on: 'water', tech: 't_rocket', cat: 'space', look: 'launch' },
   launch: { name: 'Launch Complex', cost: 10800, months: 12, up: 50.0, jobs: 1.5, energy: -20, inp: { propellant: 12, ships: .2 }, payload: { satellites: SATS_PER_LAUNCH * .5 }, launch: true, on: 'beach', tech: 't_rocket', cat: 'space' },
   city: { name: 'Abundance City', cost: 40000, months: 18, up: 100.0, jobs: .5, energy: -80, on: 'flat', tech: 'm_city', mega: 26, cat: 'space' },
@@ -1433,10 +1445,10 @@ var B = {
 };
 for (var _bt in B) { if (!B[_bt].look) B[_bt].look = _bt; }
 // cat keys match the UI's construction tabs (construct.js BCATS); 'products' is the one new tab
-var CAT_ORDER = ['network', 'power', 'extraction', 'industry', 'products', 'compute', 'space'];
-var CAT_NAME = { network: 'Network', power: 'Power', extraction: 'Extraction', industry: 'Industry', products: 'Products', compute: 'Compute and AI', space: 'Space and megaprojects' };
-var BUILD_ORDER = ['hub', 'portal', 'solar', 'wind', 'geo', 'smr', 'fusion', 'mine', 'silica', 'lithium', 'rareworks', 'recycler', 'fab', 'gigafab', 'battery', 'cellgiga', 'steelmill', 'propplant',
-  'motorplant', 'engineworks', 'devices', 'robot', 'evworks', 'packline', 'roofworks', 'termfab', 'dc', 'training', 'lab', 'clinic', 'satline', 'rocketyard', 'launch', 'city', 'elevator'];
+var CAT_ORDER = ['network', 'power', 'extraction', 'industry', 'products', 'mobility', 'compute', 'space'];
+var CAT_NAME = { network: 'Network', power: 'Power', extraction: 'Extraction', industry: 'Industry', products: 'Products', mobility: 'Mobility', compute: 'Compute and AI', space: 'Space and megaprojects' };
+var BUILD_ORDER = ['hub', 'portal', 'solar', 'wind', 'geo', 'smr', 'fusion', 'mine', 'silica', 'lithium', 'rareworks', 'coppermine', 'recycler', 'fab', 'gigafab', 'battery', 'cellgiga', 'steelmill', 'propplant',
+  'motorplant', 'engineworks', 'invplant', 'devices', 'robot', 'evworks', 'packline', 'megafactory', 'roofworks', 'termfab', 'charger', 'robotaxi', 'dc', 'accelfab', 'training', 'supercluster', 'lab', 'clinic', 'satline', 'habworks', 'rocketyard', 'launch', 'city', 'elevator'];
 var HUB_RANGE = [2, 3, 3, 4, 5], HUB_CAP = [60, 130, 240, 400, 640], HUB_LINK = [6, 7, 8, 9, 10];
 // ---------- freight network (econ.js freightAssign) ----------
 // The land caps how big a hub (or HQ) can grow: highest level by terrain, in T order
@@ -1496,6 +1508,12 @@ var TECH = [
   { id: 't_fusion', tree: 'energy', branch: 'Energy', tier: 3, name: 'Compact Fusion', cost: 14000, months: 36, req: ['t_smr', 't_photon'], fx: 'Fusion Plant' },
   { id: 't_tandem3', tree: 'energy', branch: 'Energy', tier: 3, name: 'Triple-Junction Cells', cost: 8000, months: 24, req: ['t_vpp'], fx: 'Solar output ×1.3 more', eff: { gen: { solar: 1.3 } } },
   { id: 't_fusion2', tree: 'energy', branch: 'Energy', tier: 4, name: 'Fusion Gen II', cost: 18000, months: 36, req: ['t_fusion'], fx: 'Fusion output ×1.5', eff: { gen: { fusion: 1.5 } } },
+  { id: 't_copper', tree: 'energy', branch: 'Energy', tier: 0, name: 'Copper Electrowinning', cost: 1200, months: 12, req: [], fx: 'Copper Mine on ore: copper for power electronics and accelerators' },
+  { id: 't_inverter', tree: 'energy', branch: 'Energy', tier: 1, name: 'SiC Power Electronics', cost: 2400, months: 15, req: ['t_copper'], fx: 'Inverter Plant: copper, silicon and chips into inverters' },
+  { id: 't_megapack', tree: 'energy', branch: 'Energy', tier: 2, name: 'Megapack Integration', cost: 4800, months: 18, req: ['t_inverter', 't_storage'], fx: 'Megafactory: batteries and inverters into gridpacks at scale' },
+  { id: 't_leach', tree: 'energy', branch: 'Energy', tier: 1, name: 'Heap Leaching', cost: 2000, months: 12, req: ['t_copper'], fx: 'Copper Mine output ×1.4', eff: { out: { coppermine: 1.4 } } },
+  { id: 't_sicwafer', tree: 'energy', branch: 'Energy', tier: 2, name: '200 mm SiC Wafers', cost: 3600, months: 15, req: ['t_inverter'], fx: 'Inverter Plant output ×1.4', eff: { out: { invplant: 1.4 } } },
+  { id: 't_bidir', tree: 'energy', branch: 'Energy', tier: 3, name: 'Bidirectional Charging', cost: 5200, months: 18, req: ['t_charger', 't_vpp'], fx: 'EV charging sells for 15% more: parked cars firm the grid', eff: { prem: { charging: .15 } } },
   // ---- silicon & AI
   { id: 't_hyper', tree: 'compute', branch: 'Silicon & AI', tier: 0, name: 'Hyperscale Compute', cost: 2000, months: 15, req: [], fx: 'Datacenters' },
   { id: 't_euv', tree: 'compute', branch: 'Silicon & AI', tier: 1, name: '2 nm Lithography', cost: 3600, months: 18, req: ['t_hyper'], fx: 'Chip output ×1.6', eff: { out: { fab: 1.6 } } },
@@ -1511,6 +1529,10 @@ var TECH = [
   { id: 't_api', tree: 'compute', branch: 'Silicon & AI', tier: 3, name: 'Model API Platform', cost: 7000, months: 21, req: ['t_frontier'], fx: 'AI models sell for 20% more', eff: { prem: { models: .2 } } },
   { id: 't_orbitdc', tree: 'compute', branch: 'Silicon & AI', tier: 4, name: 'Orbital Compute', cost: 16000, months: 36, req: ['t_wafer', 't_orbital'], fx: 'Datacenters ×1.2 output at half the energy; training −40% energy', eff: { out: { dc: 1.2 }, euse: { dc: .5, training: .6 } } },
   { id: 't_agi', tree: 'compute', branch: 'Silicon & AI', tier: 4, name: 'Recursive Self-Improvement', cost: 24000, months: 42, req: ['t_reason', 't_aisilicon'], fx: 'AI model output ×1.5; Model Labs research ×1.5', eff: { out: { training: 1.5 }, research: 1.5 } },
+  { id: 't_accel', tree: 'compute', branch: 'Silicon & AI', tier: 2, name: 'Custom AI Accelerators', cost: 4400, months: 18, req: ['t_euv', 't_copper'], fx: 'Accelerator Fab: chips and copper into AI accelerators' },
+  { id: 't_colossus', tree: 'compute', branch: 'Silicon & AI', tier: 3, name: 'Gigawatt Clusters', cost: 9000, months: 24, req: ['t_accel', 't_frontier'], fx: 'Supercluster by water: compute and accelerators into AI models' },
+  { id: 't_hbm', tree: 'compute', branch: 'Silicon & AI', tier: 3, name: 'Stacked Memory', cost: 6000, months: 21, req: ['t_accel'], fx: 'Accelerator Fab output ×1.4', eff: { out: { accelfab: 1.4 } } },
+  { id: 't_liquid', tree: 'compute', branch: 'Silicon & AI', tier: 4, name: 'Direct Liquid Cooling', cost: 8000, months: 24, req: ['t_colossus'], fx: 'Superclusters −40% energy, Training Clusters −20%', eff: { euse: { supercluster: .6, training: .8 } } },
   // ---- batteries & vehicles
   { id: 't_batt', tree: 'auto', branch: 'Batteries & Vehicles', tier: 0, name: 'Battery Chemistry', cost: 1200, months: 12, req: [], fx: 'Lithium, batteries and devices' },
   { id: 't_solid', tree: 'auto', branch: 'Batteries & Vehicles', tier: 1, name: 'Solid-State Cells', cost: 3200, months: 18, req: ['t_batt'], fx: 'Battery Plant output ×1.5, Cell Gigafactory ×1.2', eff: { out: { battery: 1.5, cellgiga: 1.2 } } },
@@ -1524,6 +1546,11 @@ var TECH = [
   { id: 't_unboxed', tree: 'auto', branch: 'Batteries & Vehicles', tier: 3, name: 'Unboxed Assembly', cost: 9000, months: 27, req: ['t_gigacast'], fx: 'Vehicle output ×1.4', eff: { out: { evworks: 1.4 } } },
   { id: 't_autonomy', tree: 'auto', branch: 'Batteries & Vehicles', tier: 3, name: 'Full Self-Driving', cost: 10000, months: 30, req: ['t_ev', 't_frontier'], fx: 'Vehicles sell for 25% more', eff: { prem: { vehicles: .25 } } },
   { id: 't_compact', tree: 'auto', branch: 'Batteries & Vehicles', tier: 3, name: 'Compact Platform', cost: 8000, months: 24, req: ['t_gigacast', 't_drycell'], fx: 'Vehicles need 30% fewer cells', eff: { inp: { evworks: { batteries: .7 } } } },
+  { id: 't_charger', tree: 'auto', branch: 'Batteries & Vehicles', tier: 2, name: 'Supercharger Network', cost: 3200, months: 15, req: ['t_inverter', 't_ev'], fx: 'Supercharger Station near towns: inverters and gridpacks into EV charging; demand grows with the vehicles made' },
+  { id: 't_robotaxi', tree: 'auto', branch: 'Batteries & Vehicles', tier: 3, name: 'Robotaxi Fleet', cost: 7000, months: 21, req: ['t_ev', 't_accel'], fx: 'Robotaxi Depot near towns: vehicles, accelerators and AI models into rides' },
+  { id: 't_v4charge', tree: 'auto', branch: 'Batteries & Vehicles', tier: 3, name: 'V4 Charging Cabinets', cost: 5000, months: 18, req: ['t_charger'], fx: 'Supercharger output ×1.5', eff: { out: { charger: 1.5 } } },
+  { id: 't_cybercab', tree: 'auto', branch: 'Batteries & Vehicles', tier: 4, name: 'Purpose-Built Cabs', cost: 9000, months: 27, req: ['t_robotaxi', 't_unboxed'], fx: 'Robotaxi Depots need 40% fewer vehicles', eff: { inp: { robotaxi: { vehicles: .6 } } } },
+  { id: 't_ridenet', tree: 'auto', branch: 'Batteries & Vehicles', tier: 4, name: 'Unsupervised Autonomy', cost: 9000, months: 24, req: ['t_robotaxi', 't_autonomy'], fx: 'Robotaxi rides sell for 30% more', eff: { prem: { rides: .3 } } },
   // ---- robotics
   { id: 't_motor', tree: 'robotics', branch: 'Robotics', tier: 0, name: 'Electric Drive Units', cost: 1400, months: 12, req: [], fx: 'Rare Earth Works on ore, Drive Unit Plant' },
   { id: 't_human', tree: 'robotics', branch: 'Robotics', tier: 1, name: 'Humanoid Platform', cost: 2800, months: 18, req: ['t_batt', 't_motor'], fx: 'Humanoid Works' },
@@ -1533,6 +1560,7 @@ var TECH = [
   { id: 't_fleet', tree: 'robotics', branch: 'Robotics', tier: 3, name: 'Fleet Learning', cost: 9000, months: 27, req: ['t_dext', 't_frontier'], fx: 'Humanoid lease rates +25%', eff: { lease: 1.25 } },
   { id: 't_gen3', tree: 'robotics', branch: 'Robotics', tier: 3, name: 'General Humanoid', cost: 16000, months: 36, req: ['t_dext', 't_photon'], fx: '3× work, works output ×1.5', eff: { out: { robot: 1.5 } } },
   { id: 't_selfrep', tree: 'robotics', branch: 'Robotics', tier: 4, name: 'Self-Replicating Lines', cost: 22000, months: 36, req: ['t_gen3', 't_unboxed'], fx: 'Humanoid Works output ×1.5, upkeep −30%', eff: { out: { robot: 1.5 }, up: { robot: .7 } } },
+  { id: 't_cobot', tree: 'robotics', branch: 'Robotics', tier: 2, name: 'Humanoid Line Workers', cost: 3600, months: 15, req: ['t_human', 't_inverter'], fx: 'Inverter Plants, Accelerator Fabs and Megafactories: upkeep −30%', eff: { up: { invplant: .7, accelfab: .7, megafactory: .7 } } },
   // ---- space
   { id: 't_steel', tree: 'space', branch: 'Space', tier: 0, name: 'Stainless Alloys', cost: 1200, months: 12, req: [], fx: 'Steel Mill: metals into stainless steel' },
   { id: 't_methalox', tree: 'space', branch: 'Space', tier: 0, name: 'Methalox Propulsion', cost: 2000, months: 15, req: [], fx: 'Engine Works and Propellant Plant' },
@@ -1549,15 +1577,19 @@ var TECH = [
   { id: 't_asteroid', tree: 'space', branch: 'Space', tier: 4, name: 'Asteroid Mining', cost: 20000, months: 36, req: ['t_marsbase', 't_orbital'], fx: 'Mines ×1.5, Rare Earth Works ×2', eff: { out: { mine: 1.5, rareworks: 2 } } },
   { id: 't_elev', tree: 'space', branch: 'Space', tier: 4, name: 'Space Elevator', cost: 20000, months: 36, req: ['t_orbital', 't_fusion'], fx: 'Space Elevator' },
   { id: 't_mars', tree: 'space', branch: 'Space', tier: 4, name: 'Mars', cost: 60000, months: 54, req: ['t_marsbase', 't_fusion'], need: { marsCargo: MARS_CARGO }, fx: 'The whole point. Needs ' + MARS_CARGO + ' cargo delivered to the Mars base first' },
+  { id: 't_habitat', tree: 'space', branch: 'Space', tier: 3, name: 'Surface Habitats', cost: 6400, months: 21, req: ['t_refuel', 't_inverter'], fx: 'Habitat Works by water: steel, gridpacks and inverters into habitat modules, prized off-world' },
+  { id: 't_isru', tree: 'space', branch: 'Space', tier: 4, name: 'In-Situ Resources', cost: 12000, months: 30, req: ['t_habitat', 't_marsbase'], fx: 'Habitat Works output ×1.5 with half the steel', eff: { out: { habworks: 1.5 }, inp: { habworks: { steel: .5 } } } },
   // ---- tunnels & loop
   { id: 't_boring', tree: 'logistics', branch: 'Tunnels & Loop', tier: 1, name: 'Tunnel Boring', cost: 3000, months: 15, req: ['t_steel'], fx: 'Loop Portals: two or more link your hubs by tunnel, cutting freight', eff: { tunnel: .25 } },
   { id: 't_continuous', tree: 'logistics', branch: 'Tunnels & Loop', tier: 2, name: 'Continuous Boring', cost: 5600, months: 21, req: ['t_boring'], fx: 'Tunnels cheaper to run and to ship through', eff: { inp: { portal: { steel: .4 } }, tunnel: .15 } },
   { id: 't_hyperloop', tree: 'logistics', branch: 'Tunnels & Loop', tier: 3, name: 'Vacuum Loop', cost: 12000, months: 30, req: ['t_continuous', 't_gan'], fx: 'Near-free tunnel freight; portals beside towns sell fares', eff: { tunnel: .06, fares: 1 } },
+  { id: 't_megacharger', tree: 'logistics', branch: 'Tunnels & Loop', tier: 3, name: 'Megacharger Corridors', cost: 5600, months: 18, req: ['t_charger', 't_semi'], fx: 'Own freight −10%; Supercharger output ×1.2', eff: { freight: .9, out: { charger: 1.2 } } },
   // ---- neurotech
   { id: 't_bci', tree: 'neuro', branch: 'Neurotech', tier: 2, name: 'Brain-Computer Interface', cost: 6000, months: 24, req: ['t_models', 't_euv'], fx: 'Neurotech Clinic. Trials only: about ' + REG.implants.trial + ' implants a month may be sold' },
   { id: 't_approve', tree: 'neuro', branch: 'Neurotech', tier: 3, name: 'Medical Approval', cost: 9000, months: 30, req: ['t_bci'], fx: 'Implants approved: sales cap ' + REG.implants.base + '/mo, +' + Math.round(REG.implants.grow * 100) + '% a year' },
   { id: 't_vision', tree: 'neuro', branch: 'Neurotech', tier: 3, name: 'Vision Restoration', cost: 8000, months: 24, req: ['t_bci'], fx: 'Implants sell for 30% more; sales cap ×1.5', eff: { prem: { implants: .3 } } },
   { id: 't_elective', tree: 'neuro', branch: 'Neurotech', tier: 4, name: 'Elective Implants', cost: 16000, months: 36, req: ['t_approve', 't_reason'], fx: 'Sales cap ×3 and households start buying' },
+  { id: 't_decoder', tree: 'neuro', branch: 'Neurotech', tier: 3, name: 'Neural Decoders', cost: 7000, months: 21, req: ['t_bci', 't_accel'], fx: 'Neurotech Clinics need half the AI models and chips', eff: { inp: { clinic: { models: .5, chips: .5 } } } },
   // ---- managerial
   { id: 'm_crews', tree: 'mgmt', branch: 'Management', tier: 0, name: 'Maintenance Crews', cost: 600, months: 6, req: [], fx: 'Auto-reconnect and auto-rebuild, only where the plant pays for it' },
   { id: 'm_lean', tree: 'mgmt', branch: 'Management', tier: 0, name: 'Lean Operations', cost: 1200, months: 9, req: [], fx: 'Upkeep −15%', eff: { up: { '*': .85 } } },
@@ -1578,6 +1610,7 @@ var TECH = [
   { id: 'm_exec', tree: 'mgmt', branch: 'Management', tier: 3, name: 'Executive Dashboard', cost: 6000, months: 18, req: ['m_div'], fx: 'Capital allocation and the board view' },
   { id: 'm_agent', tree: 'mgmt', branch: 'Management', tier: 3, name: 'Agentic Operators', cost: 5000, months: 18, req: ['m_div'], fx: 'Every operator +1 competence' },
   { id: 'm_city', tree: 'mgmt', branch: 'Management', tier: 4, name: 'Abundance City', cost: 8000, months: 18, req: ['m_exec'], fx: 'A city of the future' },
+  { id: 'm_fleetops', tree: 'mgmt', branch: 'Management', tier: 2, name: 'Fleet Operations', cost: 2400, months: 12, req: ['m_direct'], fx: 'Robotaxi Depots and Supercharger Stations: upkeep −25%', eff: { up: { robotaxi: .75, charger: .75 } } },
   // ---- financial
   { id: 'f_bonds', tree: 'fin', branch: 'Finance', tier: 0, name: 'Corporate Bonds', cost: 400, months: 4, req: [], fx: 'Borrow against revenue' },
   { id: 'f_stock', tree: 'fin', branch: 'Finance', tier: 0, name: 'Stock Acquisitions', cost: 1600, months: 9, req: [], fx: 'Pay for rivals with stock' },
@@ -1592,6 +1625,7 @@ var TECH = [
   { id: 'f_credits', tree: 'fin', branch: 'Finance', tier: 2, name: 'Production Credits', cost: 1800, months: 9, req: ['f_tax'], fx: 'Batteries, gridpacks, solar roofs and vehicles sell for 8% more', eff: { prem: { batteries: .08, gridpacks: .08, roofs: .08, vehicles: .08 } } },
   { id: 'f_tender', tree: 'fin', branch: 'Finance', tier: 2, name: 'Launch Contracts', cost: 2400, months: 12, req: ['f_bonds', 't_rocket'], fx: 'Every launch earns $120M from government contracts', eff: { tender: 120 } },
   { id: 'f_spin', tree: 'fin', branch: 'Finance', tier: 3, name: 'Spin-offs', cost: 6000, months: 18, req: ['f_dual', 'm_div'], fx: 'List a division: cash now, share its profit' },
+  { id: 'f_grants', tree: 'fin', branch: 'Finance', tier: 1, name: 'Infrastructure Grants', cost: 1200, months: 9, req: ['f_carbon'], fx: 'EV charging sells for 12% more, inverters 6% more', eff: { prem: { charging: .12, inverters: .06 } } },
 ];
 var TECHS = {}; TECH.forEach(function (t) { TECHS[t.id] = t; t.unlocks = []; });
 for (var _bu in B) if (B[_bu].tech && TECHS[B[_bu].tech]) TECHS[B[_bu].tech].unlocks.push(_bu);
@@ -1629,7 +1663,7 @@ function Game(opts) {
   this.buildings = []; this.towns = []; this.regions = []; this.cos = [];
   this.mkt = {}; GOODS.forEach(function (g) { this.mkt[g] = { p: MKT[g][0], dem: 0, sup: 0, pop: 0, sold: 0 }; }, this);
   this.hist = { goods: {}, towns: [] };
-  this.genMap(); this.setupCompanies(); this.recompute();
+  this.genMap(); this.setupCompanies(); if (this.initFounders) this.initFounders(opts.founder); this.recompute();
   GOODS.forEach(function (g) { this.hist.goods[g] = { p: [], dem: [], sup: [], made: [], used: [], sold: [], bought: [] }; }, this);
   this.towns.forEach(function () { this.hist.towns.push({ wage: [], pop: [], inc: [] }); }, this);
 }
@@ -1930,13 +1964,20 @@ Game.prototype.fundTech = function (co, id) {
   if (!this.techAvailable(co, id) || c.cash < t.cost || Object.keys(c.techProg).length >= this.slots(co)) return false;
   c.cash -= t.cost; c.techProg[id] = 0; this.techChanged(); this.events.push({ type: 'techFunded', co: co, id: id }); if (co === 0) this.mark(t.name + ' funded', 'tech'); return true;
 };
+// staff own plants (BUGS.md #4): humanoids put on staff come out of stock and go back to it when staff is lowered;
+// a raise is cut to the whole humanoids in stock. Returns the new staff level.
+Game.prototype.setStaff = function (co, n) {
+  var c = this.cos[co], cur = c.staff || 0, d = Math.max(0, Math.floor(+n || 0)) - cur;
+  if (d > 0) d = Math.min(d, Math.max(0, Math.floor(c.inv.humanoids || 0)));
+  c.inv.humanoids = (c.inv.humanoids || 0) - d; c.staff = cur + d; return c.staff;
+};
 Game.prototype.robotWork = function (co) { var c = this.cos[co]; return c.tech.t_gen3 ? 3 : c.tech.t_dext ? 2 : 1; };
 // ---------- tech effects: TECH[].eff multiplied across every tech a company holds (data.js). Cached per company and per day:
 // held techs are counted once a day, so a tech gained mid-day applies from the next day (fundTech and completion refresh at once).
 Game.prototype.fx = function (co) {
   var c = this.cos[co], cache = this._fx || (this._fx = []), F = cache[co];
   if (F && F.c === c && F.day === this.day && F.v === this._fxv) return F;
-  var n = 0; for (var k0 in c.tech) n++;
+  var n = (c.pv || 0) * 1000; for (var k0 in c.tech) n++;
   if (F && F.c === c && F.n === n) { F.day = this.day; F.v = this._fxv; return F; }
   F = { c: c, n: n, day: this.day, v: this._fxv, out: {}, inp: {}, euse: {}, gen: {}, up: {}, prem: {}, freight: 1, buyE: 1, buy: 1, lease: 1, orbit: 1, tunnel: 0, fares: 0, build: 1, research: 1, debt: 1, tender: 0, cargo: '' };
   var mul = function (dst, src) { for (var q in src) dst[q] = (dst[q] || 1) * src[q]; };
@@ -1950,6 +1991,7 @@ Game.prototype.fx = function (co) {
     if (e.fares) F.fares = 1; if (e.tender) F.tender += e.tender;
     if (e.cargo === 'mars' || (e.cargo === 'orbit' && !F.cargo)) F.cargo = e.cargo;
   }
+  if (this.peopleFx) this.peopleFx(co, F, mul); // founder ability, unique building, traits, decision modifiers (people.js)
   cache[co] = F; return F;
 };
 Game.prototype.techChanged = function () { this._fxv = (this._fxv || 0) + 1; };
@@ -1978,6 +2020,7 @@ Game.prototype.regCap = function (co, g) {
 // world demand multipliers that depend on the state of the world: terminals need satellites overhead; implants reach households only once elective
 Game.prototype.demandMult = function (g) {
   if (g === 'terminals') { var o = 0; for (var k = 0; k < this.cos.length; k++) if (this.cos[k].alive) o += this.cos[k].orbital || 0; return { row: clamp(o / 600, .3, 4), pop: clamp(o / 600, .2, 4) }; }
+  if (g === 'charging') { var v = 0; for (var k2 = 0; k2 < this.cos.length; k2++) if (this.cos[k2].alive) v += this.cos[k2].made.vehicles || 0; var cm = clamp(.5 + v / 8, .5, 3); return { row: cm, pop: cm }; }
   if (g === 'implants') { var el = this.cos.some(function (c) { return c.alive && c.tech.t_elective; }); return { row: el ? 2 : 1, pop: el ? 1 : 0 }; }
   return null;
 };
@@ -2003,7 +2046,7 @@ Game.prototype.raise = function (co, pct) {
   return cash;
 };
 Game.prototype.debtLimit = function (co) { var c = this.cos[co]; return c.tech.f_bonds ? Math.round((c.revEma * 12 * 2.5 + 2000) * this.fx(co).debt) : 0; };
-Game.prototype.rate = function (co) { var c = this.cos[co]; return .04 + Math.max(0, 50 - c.momentum) * .0007 + Math.max(0, c.debt / Math.max(1, this.debtLimit(co)) - .6) * .08; };
+Game.prototype.rate = function (co) { var c = this.cos[co]; return Math.max(.01, .04 + Math.max(0, .028 - (this.hype ? this.hype(co) : 0) * .006) + (this.fx(co).rate || 0)) + Math.max(0, c.debt / Math.max(1, this.debtLimit(co)) - .6) * .08; };
 Game.prototype.borrow = function (co, amt) { var c = this.cos[co]; if (c.debt + amt > this.debtLimit(co)) return false; c.debt += amt; c.cash += amt; if (co === 0) this.mark('Borrowed $' + fmtB(amt), 'capital'); return true; };
 Game.prototype.repay = function (co, amt) { var c = this.cos[co]; amt = Math.min(amt, c.debt, Math.max(0, c.cash)); c._lastRepaid = amt; c.debt -= amt; c.cash -= amt; if (co === 0 && amt > 0) this.mark('Repaid $' + fmtB(amt), 'capital'); return amt; };
 Game.prototype.buyback = function (co, amt) {
@@ -2019,8 +2062,8 @@ Game.prototype.hedgeGood = function (co, g) {
 Game.prototype.keynoteNew = function (co) { var n = 0, r = 0, m = this.month; this.buildings.forEach(function (b) { if (b.alive && b.co === co && !B[b.type].hub) { n++; if (m - b.built < 6) r++; } }); return this.cos[co].newSince + Math.floor(10 * r / Math.max(20, n)); };
 Game.prototype.keynote = function (co) {
   var c = this.cos[co]; if (c.keynoteCD > 0 || c.cash < 50) return false;
-  c.cash -= 50; c.keynoteCD = 6; var gain = 3 + 5 * Math.min(4, this.keynoteNew(co)); c.newSince = 0;
-  this.moment(co, 'keynote', gain, ''); if (co === 0) this.mark('Keynote', 'capital'); return true;
+  c.cash -= 50; c.keynoteCD = 6; var nNew = this.keynoteNew(co); c.newSince = 0;
+  this.moment(co, 'keynote', 0, ''); this.deed(co, 'keynote', { n: nNew }); // what you say on stage is a decision if (co === 0) this.mark('Keynote', 'capital'); return true;
 };
 Game.prototype.acquireCost = function (t) { return this.cos[t].valuation * 1.35; };
 Game.prototype.canAcquire = function (co, t) { var a = this.cos[co], b = this.cos[t]; return b.alive && t !== co && a.valuation > b.valuation * 2.5; };
@@ -2033,7 +2076,7 @@ Game.prototype.acquire = function (co, target, withStock) {
   for (var w = 0; w < this.towns.length; w++) { var tw = this.towns[w]; tw.robots[co] += tw.robots[target]; tw.robots[target] = 0; }
   GOODS.forEach(function (g) { a.inv[g] += t.inv[g]; });
   a.acquired.push(target); this.recompute();
-  this.moment(co, 'acquire', 16, 'Acquires ' + t.name); if (co === 0) this.mark('Acquired ' + t.name, 'capital');
+  this.moment(co, 'acquire', 16, 'Acquires ' + t.name); this.deed(co, 'acquire', { co: target }); if (co === 0) this.mark('Acquired ' + t.name, 'capital');
   return true;
 };
 
@@ -2049,7 +2092,7 @@ Game.prototype.lease = function (co, townId, n) {
   if (!this.leaseable(co, tw)) return -1;
   c.inv.humanoids -= n; tw.robots[co] += n;
   tw.history.push({ m: this.month, co: co, what: 'leased', n: n });
-  if (!c.firsts['lease' + townId]) { c.firsts['lease' + townId] = 1; this.moment(co, 'firstTown', 5, tw.name + ' goes autonomous'); }
+  if (!c.firsts['lease' + townId]) { c.firsts['lease' + townId] = 1; this.moment(co, 'firstTown', 5, tw.name + ' goes autonomous'); this.deed(co, 'automate', { tw: townId }); }
   this.events.push({ type: 'lease', co: co, town: townId, n: n });
   return n;
 };
@@ -2075,8 +2118,7 @@ Game.prototype.autoLease = function (co) {
 // =============== momentum ===============
 Game.prototype.moment = function (co, kind, base, headline, bad) {
   var c = this.cos[co];
-  if (bad) c.momentum = clamp(c.momentum - base, 0, 100);
-  else { var u = c.uses[kind] || 0; c.uses[kind] = u + 1; c.momentum = clamp(c.momentum + base / (1 + .35 * u), 0, 100); }
+  var u = c.uses[kind] || 0; c.uses[kind] = u + 1; // counted for reports; momentum is gone (people.js: decisions and hype)
   if (headline) this.headline(co, headline, bad ? -1 : 1);
 };
 Game.prototype.headline = function (co, text, tone) { this.events.push({ type: 'headline', co: co, text: text, tone: tone || 0 }); this.log.push({ m: this.month, co: co, text: text, tone: tone || 0 }); if (this.log.length > 300) this.log.shift(); };
@@ -2121,7 +2163,7 @@ Game.prototype.townsMonth = function () {
     tw.div = paid; var support = paid * 2 / Math.max(1, workforce * 4.5); // cash paid straight to residents counts double: it is spent locally
     tw.income = tw.pop * (.2 + .8 * Math.min(1, tw.wage + support * .85));
     var relief = Math.min(30, support * 120);
-    var target = clamp((tw.wage - .6) / .34 * 100, 0, 100) + relief;
+    var target = clamp((tw.wage - .6) / .34 * 100, 0, 100) + relief + (this.townSent ? this.townSent(tw) : 0);
     tw.sentiment += (clamp(target, 0, 100) - tw.sentiment) * .12;
     tw.lights += (Math.min(1, tw.wage + support * .5) - tw.lights) * .25;
     // population follows opportunity
@@ -2133,7 +2175,7 @@ Game.prototype.townsMonth = function () {
     var mostCo = 0, most = -1; for (var c2 = 0; c2 < 3; c2++) { var pr = tw.robots[c2] + this.presence(c2, tw); if (pr > most) { most = pr; mostCo = c2; } }
     tw.friction = Math.max(0, tw.friction - .05 - (this.cos[mostCo].partners || 0) * .04);
     if (tw.unrestCD > 0) tw.unrestCD--;
-    if (tw.sentiment < 42 && tw.unrestCD <= 0 && this.rng() < (42 - tw.sentiment) / 60) this.unrest(tw, mostCo);
+    if (tw.sentiment < 42 && tw.unrestCD <= 0 && this.rng() < (42 - tw.sentiment) / 60 * (this.fx(mostCo).calm || 1)) this.unrest(tw, mostCo);
   }
 };
 Game.prototype.presence = function (co, tw) { var n = 0; for (var k = 0; k < this.buildings.length; k++) { var b = this.buildings[k]; if (b.alive && b.co === co && hdist(b.tile, tw.tile) <= 4) n++; } return n * .5; };
@@ -2147,6 +2189,7 @@ Game.prototype.unrest = function (tw, co, force) {
   if (kind === 'strike' && tgt) { tgt.strike = 2; this.events.push({ type: 'strike', town: tw.id, co: co, b: tgt.id, hidden: clarity }); this.moment(co, 'bad', 5, clarity ? 'Unexplained outage at ' + B[tgt.type].name : 'Walkout at ' + tw.name + ' ' + B[tgt.type].name, true); }
   else if (kind === 'sabotage' && tgt) { tgt.alive = false; this.bld[tgt.tile] = -1; c.ruins.push({ type: tgt.type, tile: tgt.tile, lvl: tgt.lvl }); this.recompute(); this.events.push({ type: 'sabotage', town: tw.id, co: co, b: tgt.id, hidden: clarity }); this.moment(co, 'bad', 7, clarity ? B[tgt.type].name + ' offline' : B[tgt.type].name + ' destroyed near ' + tw.name, true); }
   else { this.events.push({ type: 'protest', town: tw.id, co: co, hidden: clarity }); this.moment(co, 'bad', 3, clarity ? 'Sentiment dip in ' + tw.name : 'Protest in ' + tw.name, true); }
+  if (this.deed) this.deed(co, kind === 'protest' || !tgt ? 'protest' : kind, { tw: tw.id, b: tgt ? tgt.id : null });
 };
 
 // ---------- finance ----------
@@ -2270,7 +2313,7 @@ Game.prototype.candidates = function (co, n) {
 // Abundance Dividend: a share of the lease income your humanoids earn in a town, paid back to that town.
 // Level 1-3 = 15% / 30% / 50%. It can never cost more than the leases bring in.
 var DIV_SHARE = [0, .15, .30, .50];
-Game.prototype.divPaid = function (tw, co) { var c = this.cos[co]; if (!c.divLevel || !(tw.robots[co] > 0)) return 0; return tw.robots[co] * this.leaseRate(tw, co) * DIV_SHARE[Math.min(3, c.divLevel)]; };
+Game.prototype.divPaid = function (tw, co) { var c = this.cos[co]; if (!c.divLevel) return 0; var sv = (this._stSave && this._stSave[co] && this._stSave[co][tw.id]) || 0; var lease = tw.robots[co] > 0 ? tw.robots[co] * this.leaseRate(tw, co) : 0; return (lease + sv) * DIV_SHARE[Math.min(3, c.divLevel)]; };
 Game.prototype.closeDivision = function (co, i) {
   var c = this.cos[co], d = c.divs[i]; if (!d || d.spun) return false;
   c.divs.splice(i, 1); c.divs.forEach(function (x, k) { x.id = k; });
@@ -2350,7 +2393,7 @@ Game.prototype.mandateScore = function (co, d, type, gain, cost) {
 Game.prototype.producerOf = function (g) { for (var t in B) if (B[t].out && B[t].out[g]) return t; return 'mine'; };
 Game.prototype.spinOff = function (co, d) {
   var c = this.cos[co]; if (!c.tech.f_spin || d.spun) return false;
-  var val = Math.max(0, d.profitEst) * 12 * (5 + c.momentum * .2); var cash = val * .25;
+  var val = Math.max(0, d.profitEst) * 12 * (5 + this.hype(co) * 2); var cash = val * .25;
   c.cash += cash; d.spun = true; this.moment(co, 'spin', 8, 'Lists ' + this.regions[d.region].name + ' division'); if (co === 0) this.mark('Spun off ' + this.regions[d.region].name, 'capital'); return cash;
 };
 
@@ -2381,12 +2424,13 @@ Game.prototype.report = function () {
   L.push('Net worth $' + fmtB(this.netWorth(0)) + ' (peak $' + fmtB(c.peakNW) + '), valuation $' + fmtB(c.valuation) + ', stake ' + (c.stake * 100).toFixed(1) + '%, cash $' + fmtB(c.cash) + ', debt $' + fmtB(c.debt));
   L.push('Rivals: ' + this.cos.slice(1).map(function (r) { return r.name + (r.alive ? ' $' + fmtB(self.netWorth(r.id)) : ' (acquired)'); }).join(', '));
   L.push('');
-  L.push('Year | Net worth | Revenue/mo | Profit/mo | Momentum | Cash | Debt');
-  for (var m = 11; m < h.nw.length; m += 12) L.push((START_YEAR + Math.floor(m / 12)) + ' | $' + fmtB(h.nw[m]) + ' | $' + fmtB(h.rev[m]) + ' | $' + fmtB(h.rev[m] - h.cost[m]) + ' | ' + Math.round(h.mom[m]) + ' | $' + fmtB(h.cash[m]) + ' | $' + fmtB(h.debt[m]));
+  L.push('Year | Net worth | Revenue/mo | Profit/mo | Hype | Cash | Debt');
+  for (var m = 11; m < h.nw.length; m += 12) L.push((START_YEAR + Math.floor(m / 12)) + ' | $' + fmtB(h.nw[m]) + ' | $' + fmtB(h.rev[m]) + ' | $' + fmtB(h.rev[m] - h.cost[m]) + ' | ' + (+h.mom[m] || 0).toFixed(1) + ' | $' + fmtB(h.cash[m]) + ' | $' + fmtB(h.debt[m]));
   L.push('');
   var cnt = {}; this.buildings.forEach(function (b) { if (b.alive && b.co === 0) cnt[b.type] = (cnt[b.type] || 0) + b.lvl; });
   L.push('Built (levels): ' + Object.keys(cnt).map(function (k) { return B[k].name + ' ' + cnt[k]; }).join(', '));
   L.push('Tech: ' + Object.keys(c.tech).map(function (k) { return TECHS[k].name; }).join(', '));
+  if (c.founder) L.push('Founder: ' + c.founder.name + ', ' + FOUNDER[c.founder.id].title + ' (age ' + this.founderAge(0) + '); traits: ' + ((c.traits || []).map(function (t) { return TRAITS[t].name; }).join(', ') || 'none') + '; decisions: ' + (c.dlog || []).slice(-6).map(function (x) { return x.choice; }).join('; '));
   L.push('Divisions: ' + (c.divs.length ? c.divs.map(function (d2) { return self.regions[d2.region].name + ' (' + d2.op.name + ', ' + OP_STYLE[d2.op.style] + ' ' + d2.op.comp + '/5, ' + d2.mandate + ')'; }).join('; ') : 'none'));
   L.push('Launches ' + c.launches + ', acquisitions ' + c.acquired.length + ', humanoids leased ' + this.towns.reduce(function (a, t) { return a + t.robots[0]; }, 0) + 'k');
   var bd = c.breakdown; L.push('Last month: ' + Object.keys(bd).filter(function (k) { return bd[k] > .5; }).map(function (k) { return k + ' $' + fmtB(bd[k]); }).join(', '));
@@ -2412,10 +2456,10 @@ Game.load = function (str) {
   var d = JSON.parse(str); if (!d || d.v !== 2) return null; if (d.day === undefined) d.day = monthStartDay(d.month);
   var g = new Game({ seed: d.seed, name: d.name });
   ['t', 'month', 'over', 'endless', 'marsSeen', 'result', 'endWhy', 'markers', 'log', 'buildings', 'towns', 'mkt', 'hist', 'contracts', 'extra', 'popRef', 'day', 'nodes', 'dhist', 'cheated', 'cheatLog'].forEach(function (k) { if (d[k] !== undefined) g[k] = d[k]; });
-  g.cos.forEach(function (c, i) { var s = d.cos[i]; for (var k in s) c[k] = s[k]; });
+  g.cos.forEach(function (c, i) { var s = d.cos[i]; for (var k in s) c[k] = s[k]; if (!s.founder) delete c.founder; });
   g.rng = mulberry32((d.seed ^ (d.month * 2654435761)) >>> 0);
   g.bld.fill(-1); g.buildings.forEach(function (b, i) { if (b.alive) g.bld[b.tile] = i; });
-  g.events = []; g.migrate(); g.recompute();
+  g.events = []; g.migrate(); if (g.ensurePeople) g.ensurePeople(); g.recompute();
   g.cos.forEach(function (c, i) { if (c.alive) g.freightAssign(i); }); // route prices and hub loads from the saved freight demand
   return g;
 };
@@ -2458,6 +2502,7 @@ Game.prototype.fulfilDay = function (c, dt) {
     var ct = c.contracts[k]; if (ct.done) continue;
     var want = ct.qty * dt, give = Math.min(want, Math.max(0, c.inv[ct.good] || 0)), rev = give * ct.price, pen = (want - give) * ct.price * 1.5;
     c.inv[ct.good] -= give; c.cash += rev - pen; ct.delivered += give; ct.missed += want - give;
+    if (pen > 0) { var yI = Math.floor(this.month / 12); ct.penY = ct.penY || {}; ct.penY[yI] = (ct.penY[yI] || 0) + pen; }
     if (give > 0 && c.hubs && c.hubs.length) { var tt = this.towns[ct.town || 0].tile, bh = c.hubs[0], bd2 = 1e9; for (var h2 = 0; h2 < c.hubs.length; h2++) { var dd2 = hdist(c.hubs[h2].tile, tt); if (dd2 < bd2) { bd2 = dd2; bh = c.hubs[h2]; } } this.payRoute(c.id, this.route(c.id, bh.tile, tt), give, ct.good); }
     a.revT += rev; a.costT += pen; a.bd.contracts = (a.bd.contracts || 0) + rev; a.bd.penalties = (a.bd.penalties || 0) + pen; a.contracted[ct.good] = (a.contracted[ct.good] || 0) + give;
     if (c.today) c.today.rev += rev, c.today.cost += pen;
@@ -2555,7 +2600,7 @@ CHEAT_OPS.tech = function (g, arg, opt) {
   g.recompute();
   return true;
 }; // grant a tech id, 'available' (everything researchable now) or 'all'
-CHEAT_OPS.momentum = function (g, arg, opt) { var v = +arg; if (!isFinite(v)) return false; g.cos[0].momentum = clamp(v, 0, 100); return true; }; // set the player's momentum, clamped 0-100
+CHEAT_OPS.momentum = function (g, arg, opt) { var v = +arg; if (!isFinite(v)) return false; g.addMod(0, { id: 'cheat', label: 'Cheat: hype', months: 60, val: clamp(v, 0, 100) * .09 }); g.cos[0].momentum = g.hype(0); return true; }; // momentum 0-100 as hype (0.09 per point, as the old multiple), for five years
 CHEAT_OPS.skip = function (g, arg, opt) {
   var n = Math.floor(+arg);
   if (!(n > 0)) return false;
@@ -2878,6 +2923,14 @@ Game.prototype.aiValue = function (co, type, i, lv, P, x, isUpgrade) {
     var qi = d.inp[g2] * this.inpMult(co, type, g2) * run, legacy = qi * this.mkt[g2].p, real = legacy;
     if (P.inputW > 0) { var own = Math.min(qi, x.spare[g2] || 0); real = (own > 0 && i >= 0 ? own * this.siteNet(co, i, g2) : own * this.mkt[g2].p) + (qi - own) * (x.buyP[g2] || this.mkt[g2].p) * this.fx(co).buy; }
     profit -= legacy * (1 - P.inputW) + real * P.inputW;
+    // price impact: new demand raises world price, existing purchases cost more
+    var qb = Math.max(0, qi - (x.spare[g2] || 0)), Q0 = c.bought[g2] || 0;
+    if (qb > 0 && Q0 > 0 && P.priceImpact > 0) {
+      var M2 = MKT[g2], pw2 = this.mkt[g2].world || this.mkt[g2].p;
+      var S2 = M2[1] * Math.pow(1 + M2[2], this.month / 12) * WORLD_SHARE * M2[4];
+      var rise = pw2 * (Math.pow(1 + qb / Math.max(1e-6, S2), 1 / (M2[3] + 1.6)) - 1);
+      profit -= Math.min(1, P.priceImpact) * Q0 * rise * this.fx(co).buy;
+    }
   }
   var eP = this.mkt.energy.p;
   if (d.gen || d.energy > 0) {
@@ -3088,7 +3141,7 @@ Game.prototype.operate = function (co, d) {
     this.towns.forEach(function (t) { if (self.region[t.tile] === d.region && self.leaseable(co, t) && c.inv.humanoids >= 1) self.lease(co, t.id, Math.floor(c.inv.humanoids / 2)); });
     // staff own plants with humanoids, but never beyond the jobs the plants have (extra staff costs upkeep and does nothing)
     var usable = 0, rw = this.robotWork(co); this.buildings.forEach(function (b) { if (b.alive && b.co === co && b.prog >= 1 && B[b.type].jobs >= .5) usable += Math.ceil(B[b.type].jobs * b.lvl / rw); });
-    c.staff = Math.max(c.staff, Math.min(usable, Math.floor(c.inv.humanoids * .3)));
+    this.setStaff(co, Math.max(c.staff, Math.min(usable, c.staff + Math.floor(c.inv.humanoids * .3))));
   }
   var P = this.brainOf(co, op);
   if (P.cadence > 1 && (this.month + d.id) % Math.round(P.cadence)) return;
@@ -3099,9 +3152,9 @@ Game.prototype.operate = function (co, d) {
 };
 
 // ---------- rivals: one month of decisions ----------
-var AI_WISH = ['t_batt', 'f_bonds', 'm_crews', 't_perov', 't_hyper', 't_human', 'm_direct', 'm_freight', 't_solid', 't_euv', 'm_lean', 't_dext', 't_gan', 't_rocket', 'm_div', 't_orbital', 't_smr', 't_photon', 't_fusion', 't_gen3',
-  't_storage', 't_ev', 't_frontier', 't_boring', 't_bci', 't_approve']; // the last six: new industries even a list-only rival takes up
-var AI_EXTRA = { f_tax: 'rFin', f_index: 'rFin', f_carbon: 'rFin', m_kaizen: 'rMgmt', m_agent: 'rMgmt', m_exec: 'rMgmt', m_procure: 'rMgmt', m_predict: 'rMgmt', f_credits: 'rFin', f_tender: 'rFin', t_recycle: 'rTech', t_sodium: 'rTech', t_highna: 'rTech', t_geo: 'rTech' };
+var AI_WISH = ['t_batt', 'f_bonds', 'm_crews', 't_perov', 't_hyper', 't_human', 't_copper', 't_inverter', 'm_direct', 'm_freight', 't_solid', 't_euv', 'm_lean', 't_dext', 't_gan', 't_rocket', 'm_div', 't_orbital', 't_smr', 't_photon', 't_fusion', 't_gen3',
+  't_storage', 't_ev', 't_charger', 't_frontier', 't_boring', 't_bci', 't_approve']; // the last six: new industries even a list-only rival takes up
+var AI_EXTRA = { f_tax: 'rFin', f_index: 'rFin', f_carbon: 'rFin', m_kaizen: 'rMgmt', m_agent: 'rMgmt', m_exec: 'rMgmt', m_procure: 'rMgmt', m_predict: 'rMgmt', f_credits: 'rFin', f_tender: 'rFin', f_grants: 'rFin', m_fleetops: 'rMgmt', t_recycle: 'rTech', t_sodium: 'rTech', t_highna: 'rTech', t_geo: 'rTech' };
 // Research. Technical cards are scored from the tables: the plants a tech unlocks (one level at today's prices, only if it
 // clears the hurdle, counted three times over), what its effects add to the plants the company already runs, specials
 // (freight, leases, orbit, regulated caps, cargo), and half of the best follow-on card it opens. Management and finance
@@ -3215,7 +3268,8 @@ function daysInMonth(m) { return monthStartDay(m + 1) - monthStartDay(m); }
 var WEEKDAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 // freight cost, $M per unit per hex on your own network: heavy and cheap goods stay local, light and dear goods travel
 var SHIPW = { energy: .045, metals: .034, silicon: .03, lithium: .065, chips: .075, batteries: .2, devices: .1, humanoids: 1.0, compute: .004,
-  rare: .06, steel: .05, propellant: .05, motors: .12, engines: .5, satellites: .3, ships: 4, vehicles: .5, gridpacks: .4, roofs: .12, terminals: .06, models: .002, implants: .05 };
+  rare: .06, steel: .05, propellant: .05, motors: .12, engines: .5, satellites: .3, ships: 4, vehicles: .5, gridpacks: .4, roofs: .12, terminals: .06, models: .002, implants: .05,
+  copper: .04, inverters: .1, accel: .08, rides: .3, charging: .15, habitats: 1.2 };
 var TOLL = .55, ROAD = 2.0, LOCAL_BONUS = .04, WORLD_SHARE = .65, DAILY_KEEP = 731, SHIP_HUBS = 3;
 
 Game.prototype.date = function () { var d = new Date(DAY0 + (this.day || 0) * 864e5); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: WEEKDAY[d.getUTCDay()] }; };
@@ -3527,8 +3581,9 @@ Game.prototype.produceDay = function (co, dt) {
       b.prog = Math.min(1, b.prog + sp / Math.max(1, B[b.type].months));
       if (b.prog >= 1) {
         anyBuilt = true; this.events.push({ type: 'built', co: co, b: b.id });
-        if (B[b.type].mega) { c.newSince += 2; this.moment(co, 'mega_' + b.type, B[b.type].mega, B[b.type].name + ' opens'); if (b.type === 'elevator') c.orbital += 80; }
-        else if (!c.firsts[b.type]) { c.firsts[b.type] = 1; c.newSince++; if (b.type !== 'hub') this.moment(co, 'first', 6, 'First ' + B[b.type].name + ' online'); }
+        if (B[b.type].mega) { c.newSince += 2; this.moment(co, 'mega_' + b.type, B[b.type].mega, B[b.type].name + ' opens'); if (b.type === 'elevator') c.orbital += 80; this.deed(co, 'mega', { b: b.id }); }
+        else if (!c.firsts[b.type]) { c.firsts[b.type] = 1; c.newSince++; if (b.type !== 'hub') { this.moment(co, 'first', 6, 'First ' + this.bName(co, b.type) + ' online'); this.deed(co, 'first', { b: b.id }); } }
+        else if (b.type === 'dc' || b.type === 'training' || b.type === 'supercluster') this.deedDone(co, 'dc'); // every datacenter counts toward Cloud Baron
       }
     } else if (b.upg > 0) {
       b.upg += sp / Math.max(2, B[b.type].months * .5);
@@ -3546,7 +3601,8 @@ Game.prototype.produceDay = function (co, dt) {
   if (use > gen) { if (c.pol.energy.buy) { var def = use - gen; c.energyBought = def; var ec = def * pE * 1.3 * F.buyE * dt; a.purchase = (a.purchase || 0) + ec; addBd(c, 'purchases', ec); a.bought.energy += def * dt; this.addDemand('energy', null, def * dt); } else ratio = gen / use; }
   c.energyRatio = ratio; c.inv.energy = Math.max(0, gen - use) * dt; a.made.energy += gen * dt; a.used.energy += Math.min(gen, use) * dt;
   // goods
-  var staffLeft = c.staff;
+  var staffLeft = c.staff, stSave = [];
+  for (var tz = 0; tz < this.towns.length; tz++) stSave.push(0);
   for (var oi = 0; oi < ORDER.length; oi++) for (var k3 = 0; k3 < bs.length; k3++) {
     var b3 = bs[k3]; if (b3.type !== ORDER[oi]) continue;
     b3.eff = 0;
@@ -3585,12 +3641,14 @@ Game.prototype.produceDay = function (co, dt) {
     b3.frAcc = (b3.frAcc || 0) + (fe > 0 ? f / Math.max(.05, fe) : ratio) * dt; // freight demand: how hard it would run if the network took everything
     b3.staffed = 0;
     if (staffLeft > 0 && d3.jobs >= .5) { var jb = d3.jobs * L, s2 = Math.min(staffLeft, Math.ceil(jb / this.robotWork(co))); staffLeft -= s2; b3.staffed = Math.min(1, s2 * this.robotWork(co) / jb); }
+    if (b3.staffed > 0) stSave[this.nearestTownId(b3.tile)] += d3.jobs * L * 4.5 * b3.staffed;
     b3.eff = f; b3.capEff = cap3;
     b3.profitDay = outVal - inVal - (d3.up * L + d3.jobs * L * 4.5 * (1 - b3.staffed)) * dt - tc;
     if (d3.launch && b3.prog >= 1) b3.profitDay += orbShare * dt;
     b3.profit = b3.profit === undefined ? b3.profitDay / dt : b3.profit * .9 + b3.profitDay / dt * .1; // smoothed, per month
   }
   c.staffUsed = c.staff - staffLeft; // humanoids actually working in plants today
+  (this._stSave || (this._stSave = []))[co] = stSave; // monthly wages saved by staffed humanoids, per town id (dividend, BUGS.md #5b)
   // research
   var labs = 0; for (var lb = 0; lb < bs.length; lb++) { var LB = bs[lb]; if (B[LB.type].research && LB.prog >= 1 && LB.connected) labs += B[LB.type].research * LB.lvl * (LB.eff || 0) * F.research; }
   c.labBoost = Math.min(2, labs);
@@ -3601,6 +3659,7 @@ Game.prototype.produceDay = function (co, dt) {
       delete c.techProg[id]; c.tech[id] = 1; this.techChanged(); this.events.push({ type: 'techDone', co: co, id: id });
       for (var rg in REG) if (REG[rg].approve === id) (c.regSince || (c.regSince = {}))[rg] = this.month;
       if (co === 0) this.mark(TECHS[id].name, 'tech');
+      if (id === 'm_dividend' && !c.divLevel) c.divLevel = 1;
       if (id === 't_mars') { c.marsDone = true; this.moment(co, 'mars', 40, c.name + ' lands on Mars'); }
       else this.moment(co, 'tech', 8, TECHS[id].name + ' pays off');
       if (id === 'm_freight' || id === 'm_logai' || (TECHS[id].eff && (TECHS[id].eff.freight || TECHS[id].eff.tunnel))) { this.recompute(); c._rv = -1; }
@@ -3649,7 +3708,7 @@ Game.prototype.marketsDay = function (dt) {
     }
     var Dw = row * WORLD_SHARE * Math.pow(pref / pw, e) * dt;
     var popBase = popd * self.popRef * Math.pow(1 + M[2] * .6, yr);
-    var Sw = (row * WORLD_SHARE + popBase * .3) * M[4] * Math.pow(pw / pref, 1.6) * dt; // world producers shut in when prices fall
+    var Sw = (row * WORLD_SHARE + popBase * .3) * M[4] * Math.pow(pw / pref, 1.6) * (mk.wadj || 1) * dt; // world producers shut in when prices fall
     // what each company offers, split by the hub it ships from
     var lots = [], O = 0;
     for (var co = 0; co < 3; co++) {
@@ -3734,7 +3793,6 @@ Game.prototype.cashDay = function (co, dt) {
   [['upkeep', up], ['wages', wages], ['robots', staffUp], ['partners', partners], ['dividend', div], ['operators', ops], ['interest', interest], ['holding', holding], ['leaseback', c.lbCost || 0]].forEach(function (x) { addBd(c, x[0], x[1] * dt * (c.tech.f_tax ? .94 : 1)); });
   c.leaseRev = lease;
   // valuation drifts toward its target every day; momentum fades every day
-  c.momentum = clamp(c.momentum - (.4 + c.momentum * .018) * dt, 0, 100);
   if (c.vTarget !== undefined) { var tgt = c.vTarget + Math.max(0, c.cash) - (c.vCash || 0); c.valuation = Math.max(500, c.valuation + (tgt - c.valuation) * (1 - Math.pow(1 - .22, dt))); }
   var nw = c.valuation * c.stake; if (nw > c.peakNW) c.peakNW = nw;
 };
@@ -3745,6 +3803,7 @@ Game.prototype.monthEnd = function () {
   for (var co = 0; co < 3; co++) { var c = this.cos[co]; if (!c.alive || !c.acc) continue;
     var a = c.acc;
     c.made = a.made; c.used = a.used; c.bought = a.bought; c.sold = a.sold; c.revByGood = a.rev; c.fIn = a.fIn; c.fOut = a.fOut; c.dest = a.dest; c.src = a.src;
+    c.resCover = {}; GOODS.forEach(function (g) { if (g === 'energy') return; c.resCover[g] = Math.max(0, (a.used[g] || 0) - (a.made[g] || 0) - (a.bought[g] || 0)); }); // what plants drew from stock this month (BUGS.md #2)
     c.purchase = a.purchase || 0; c.transport = a.transport || 0;
     // where each good ships from next month
     c.shipShare = {}; for (var hid in a.hubOut) for (var g in a.hubOut[hid]) { (c.shipShare[g] || (c.shipShare[g] = {}))[hid] = a.hubOut[hid][g]; }
@@ -3764,6 +3823,7 @@ Game.prototype.monthEnd = function () {
   this.cos.forEach(function (c) { if (c.alive && c.acc) { c.contracted = c.acc.contracted; self.contractsMonth(c); } });
   GOODS.forEach(function (g) { var mk = self.mkt[g], A = mk.acc || {}; mk.dem = A.dem || 0; mk.sup = A.sup || 0; mk.pop = A.pop || 0; mk.row = A.row || 0; var ctd = 0; self.cos.forEach(function (c) { ctd += (c.contracted || {})[g] || 0; }); mk.ctd = ctd; mk.fill = mk.dem > 0 ? Math.min(1, (A.sold || 0) / mk.dem) : 1; mk.acc = { dem: 0, sup: 0, pop: 0, row: 0, sold: 0 }; });
   this.townsMonth();
+  for (var cp = 0; cp < this.cos.length; cp++) this.peopleMonth(cp); // decisions due, modifiers expire, collapses, age (people.js)
   for (var co2 = 0; co2 < 3; co2++) if (this.cos[co2].alive) this.financeMonth(co2);
   for (var co3 = 0; co3 < 3; co3++) if (this.cos[co3].alive) { this.automation(co3); if (co3 > 0) this.aiMonth(co3); }
   this.contractOffers(); this.processQueue(0);
@@ -3786,12 +3846,12 @@ Game.prototype.financeMonth = function (co) {
   c.qAcc += rev;
   if (this.month % 3 === 0) {
     var prev = c.quarterRev[1]; c.quarterRev = [prev, c.qAcc]; c.qAcc = 0;
-    if (prev > 30) { if (c.quarterRev[1] > prev * 1.06) this.moment(co, 'quarter', 5, 'Beats the quarter: revenue +' + Math.round((c.quarterRev[1] / prev - 1) * 100) + '%'); else if (c.quarterRev[1] < prev * .97) this.moment(co, 'miss', 6, 'Misses the quarter', true); }
+    if (prev > 30) { if (c.quarterRev[1] > prev * 1.06) { this.moment(co, 'quarter', 5, 'Beats the quarter: revenue +' + Math.round((c.quarterRev[1] / prev - 1) * 100) + '%'); this.deed(co, 'beat'); } else if (c.quarterRev[1] < prev * .97) { this.moment(co, 'miss', 6, 'Misses the quarter', true); this.deed(co, 'miss'); } }
   }
   var h = c.hist.rev, yoy = h.length >= 12 && h[h.length - 12] > 1 ? c.revEma / Math.max(1, (c.hist.revEma12 || c.revEma)) : 1;
   if (this.month % 12 === 0) c.hist.revEma12 = c.revEma;
   var growth = clamp((yoy - 1) * 8, 0, 3);
-  c.vparts = { base: 7, mom: c.momentum * .09, growth: growth }; var mult = 7 + c.momentum * .09 + growth + (c.tech.f_index ? 2 : 0);
+  var hy = this.hype(co); c.vparts = { base: 7, mom: hy, growth: growth }; var mult = 7 + hy + growth + (c.tech.f_index ? 2 : 0);
   var assets = 0; for (var k2 = 0; k2 < this.buildings.length; k2++) { var b2 = this.buildings[k2]; if (b2.alive && b2.co === co) assets += B[b2.type].cost * b2.prog * b2.lvl; }
   c.vTarget = Math.max(c.revEma * 12 * mult, assets * .8) - c.debt * .9 - (c.lbCost || 0) * 12 / .11 * .9; c.vCash = 0;
   var nw = c.valuation * c.stake;
@@ -3800,7 +3860,7 @@ Game.prototype.financeMonth = function (co) {
   if (co === 0) {
     if (c.cash < 0) c.negMonths = (c.negMonths || 0) + 1; else c.negMonths = 0;
     if (c.negMonths >= 3 && c.stake > .12 && !c.rescued) { this.emergencyRound(co); }
-    if (c.cash < 0 && c.momentum < 8 && !c.tech.f_dual) c.lowMom++; else c.lowMom = 0; c.negRun = c.cash < 0 ? (c.negRun || 0) + 1 : 0; if (c.negRun === 9 && !c.tech.f_dual) this.moment(0, 'bad', 4, 'Board warns: three months to fix the cash position', true);
+    if (c.cash < 0 && this.hype(co) < 1 && !c.tech.f_dual) c.lowMom++; else c.lowMom = 0; c.negRun = c.cash < 0 ? (c.negRun || 0) + 1 : 0; if (c.negRun === 9 && !c.tech.f_dual) this.moment(0, 'bad', 4, 'Board warns: three months to fix the cash position', true);
     if (c.lowMom >= 6 || (c.negRun >= 12 && !c.tech.f_dual)) this.finish('ousted');
     if (c.cash > 500) c.rescued = 0;
   }
@@ -3828,6 +3888,440 @@ Game.prototype.inputNeeds = function (co) {
     if (d.inp) for (var g in d.inp) n[g] = (n[g] || 0) + d.inp[g] * b.lvl * this.inpMult(co, b.type, g);
     if (d.payload) for (var g2 in d.payload) n[g2] = (n[g2] || 0) + d.payload[g2] * b.lvl; }
   return n;
+};
+
+;
+// ===================== ABUNDANCE II — people: founders, traits, decisions (replace momentum) =====================
+// Civ-style leaders: every company has a founder with an ability and a unique building that replaces a standard one.
+// What the company does (breaking a strike, crashing a market, opening a datacenter to the town, giving money away)
+// raises decisions with two or three options. Each option has a real cost and a real effect: cash, town sentiment,
+// production, interest, valuation (hype), world supply. Choices made more than once earn traits that stay with the
+// founder. Hype (the valuation multiple that momentum used to be) now comes only from traits and recent decisions.
+// No DOM here: the window is in peopleui.js. Rivals decide by their founder's agenda; an unanswered player decision
+// is settled by the board after three months (so tournaments and headless runs keep going).
+'use strict';
+
+// ---------- founders: ability (fx), unique building (replaces a type, fx on that type), agenda for AI choices ----------
+var FOUNDERS = [
+  { id: 'engineer', name: 'Ana Lindqvist', title: 'The Engineer', look: 0,
+    ability: { name: 'First Principles', text: 'Research costs 15% less', fx: { research: .85 } },
+    uniq: { type: 'battery', name: 'Lindqvist Cell Works', text: '+30% batteries', fx: { out: { battery: 1.3 } } },
+    agenda: { growth: 1, green: .6, people: .4, profit: .5, hype: .3 } },
+  { id: 'organizer', name: 'Rosa Duarte', title: 'The Organizer', look: 1,
+    ability: { name: 'Shared Abundance', text: 'Towns near you +6 sentiment; unrest half as likely', fx: { sent: 6, calm: .5 } },
+    uniq: { type: 'robot', name: 'Cooperative Works', text: '+15% humanoids, leases pay 10% more', fx: { out: { robot: 1.15 }, lease: 1.1 } },
+    agenda: { people: 1.2, green: .6, growth: .4, profit: .3, hype: .2 } },
+  { id: 'financier', name: 'Marcus Haddad', title: 'The Financier', look: 2,
+    ability: { name: 'Cheap Money', text: 'Credit line +60%, interest 1 point lower, hype +0.5', fx: { debt: 1.6, rate: -.01, val: .5 } },
+    uniq: { type: 'robotaxi', name: 'Haddad Fleet', text: '+25% rides', fx: { out: { robotaxi: 1.25 } } },
+    agenda: { profit: 1.1, hype: .8, growth: .6, people: .2, green: .2 } },
+  { id: 'rocketeer', name: 'Kenji Sato', title: 'The Rocketeer', look: 3,
+    ability: { name: 'Escape Velocity', text: 'Orbital income +25%', fx: { orbit: 1.25 } },
+    uniq: { type: 'rocketyard', name: 'Sato Rocket Yard', text: '+30% ships', fx: { out: { rocketyard: 1.3 } } },
+    agenda: { hype: 1, growth: .9, profit: .4, people: .3, green: .4 } },
+  { id: 'gridmaster', name: 'Imani Osei', title: 'The Gridmaster', look: 4,
+    ability: { name: 'Base Load', text: 'Solar, wind and geothermal +15%', fx: { gen: { solar: 1.15, wind: 1.15, geo: 1.15 } } },
+    uniq: { type: 'solar', name: 'Osei Sunfield', text: '+35% solar on top', fx: { gen: { solar: 1.35 } } },
+    agenda: { green: 1.2, people: .6, growth: .6, profit: .4, hype: .2 } },
+  { id: 'tycoon', name: 'Walt Pryce', title: 'The Tycoon', look: 5,
+    ability: { name: 'Move Fast', text: 'Building costs 10% less; towns near you -4 sentiment', fx: { build: .9, sent: -4 } },
+    uniq: { type: 'mine', name: 'Pryce Deep Mine', text: '+30% metals', fx: { out: { mine: 1.3 } } },
+    agenda: { profit: 1.2, growth: 1, hype: .5, people: -.2, green: 0 } },
+  { id: 'futurist', name: 'Priya Nakamura', title: 'The Futurist', look: 6,
+    ability: { name: 'Scaling Laws', text: 'Datacenters, training and model labs use 10% less energy', fx: { euse: { dc: .9, training: .9, supercluster: .9, lab: .9 } } },
+    uniq: { type: 'dc', name: 'Nakamura Neural Cloud', text: '+30% compute', fx: { out: { dc: 1.3 } } },
+    agenda: { growth: 1, hype: .9, profit: .6, people: .4, green: .3 } }
+];
+var FOUNDER = {}; FOUNDERS.forEach(function (f) { FOUNDER[f.id] = f; });
+var HEIR_FIRST = ['Ines', 'Theo', 'Amara', 'Felix', 'Noor', 'Jonah', 'Sana', 'Luca', 'Wren', 'Hugo', 'Zara', 'Emil'];
+var HEIR_LAST = ['Okafor', 'Lindqvist', 'Haddad', 'Sato', 'Osei', 'Duarte', 'Pryce', 'Nakamura', 'Varga', 'Moreau', 'Achebe', 'Castell'];
+
+// ---------- traits: earned by deeds (choices made more than once), permanent, at most TRAIT_MAX; some exclude each other ----------
+var TRAIT_MAX = 5;
+var TRAITS = {
+  labor: { name: 'Friend of Labor', text: 'Towns near you +4 sentiment, unrest 40% less likely; upkeep +2%', fx: { sent: 4, calm: .6, up: { '*': 1.02 } }, deed: 'met', n: 2, not: 'iron' },
+  iron: { name: 'Iron Fist', text: 'Upkeep -4%; towns near you -6 sentiment', fx: { up: { '*': .96 }, sent: -6 }, deed: 'broke', n: 2, not: 'labor' },
+  giver: { name: 'Philanthropist', text: 'Every town +4 sentiment; hype +0.3', fx: { sent: 4, val: .3 }, deed: 'gave', n: 2 },
+  green: { name: 'Green Builder', text: 'Solar, wind, geothermal +10%; towns near you +2', fx: { gen: { solar: 1.1, wind: 1.1, geo: 1.1 }, sent: 2 }, deed: 'clean', n: 2 },
+  cloud: { name: 'Cloud Baron', text: 'Research -10%; compute and models +10%', fx: { research: .9, out: { dc: 1.1, training: 1.1, supercluster: 1.1 } }, deed: 'dc', n: 3 },
+  steward: { name: 'Market Steward', text: 'Hype +0.3, interest -0.3 points', fx: { val: .3, rate: -.003, sent: 1 }, deed: 'stewarded', n: 1, not: 'breaker' },
+  breaker: { name: 'Market Breaker', text: 'Building -6%, hype +0.5; towns -3, interest +0.4 points (regulators watch)', fx: { build: .94, val: .5, sent: -3, rate: .004 }, deed: 'cornered', n: 1, not: 'steward' },
+  candid: { name: 'Straight Talker', text: 'Hype +0.4, interest -0.4 points', fx: { val: .4, rate: -.004 }, deed: 'truth', n: 2, not: 'showman' },
+  showman: { name: 'Showman', text: 'Hype +0.8, interest +0.3 points', fx: { val: .8, rate: .003 }, deed: 'spun', n: 2, not: 'candid' },
+  visionary: { name: 'Visionary', text: 'Hype +1, research -5%', fx: { val: 1, research: .95 }, deed: 'delivered', n: 1 },
+  automator: { name: 'Automator', text: 'Leases pay 10% more; towns near you -4', fx: { lease: 1.1, sent: -4 }, deed: 'automated', n: 2 },
+  political: { name: 'Political Operator', text: 'Interest -0.4 points; towns -2', fx: { rate: -.004, sent: -2 }, deed: 'lobbied', n: 1 }
+};
+
+// ---------- scopes and helpers ----------
+function pScale(c) { return Math.max(40, c.revEma || 0); } // a month of revenue: decision costs scale with the company
+Game.prototype.founderOf = function (co) { var c = this.cos[co]; return c.founder ? FOUNDER[c.founder.id] : null; };
+Game.prototype.bName = function (co, type) { var F = this.founderOf(co); return F && F.uniq.type === type ? F.uniq.name : B[type].name; };
+Game.prototype.isUniq = function (co, type) { var F = this.founderOf(co); return !!(F && F.uniq.type === type); };
+Game.prototype.founderAge = function (co) { var c = this.cos[co]; return c.founder ? START_YEAR + Math.floor(this.month / 12) - c.founder.born : 0; };
+// the towns a company is "near": own plant within 6 tiles or humanoids leased there (cached per month)
+Game.prototype.nearTowns = function (co) {
+  var C = this._near || (this._near = {}); if (C.m === this.month && C[co]) return C[co]; if (C.m !== this.month) { this._near = C = { m: this.month }; }
+  var set = {}, self = this; this.towns.forEach(function (tw) { if (tw.robots[co] > 0) set[tw.id] = 1; });
+  for (var k = 0; k < this.buildings.length; k++) { var b = this.buildings[k]; if (!b.alive || b.co !== co || b.prog < 1) continue; var t = this.nearestTown(b.tile); if (t && hdist(b.tile, t.tile) <= 6) set[t.id] = 1; }
+  return (C[co] = set);
+};
+Game.prototype.initPeople = function (co, fid, rng) {
+  var c = this.cos[co], r = rng || this.rng, f = FOUNDER[fid] || FOUNDERS[0];
+  c.founder = { id: f.id, name: f.name, born: START_YEAR - (44 + Math.floor(r() * 12)), gen: 1 };
+  c.traits = []; c.mods = []; c.deeds = {}; c.pending = []; c.later = []; c.dlog = []; c.dcd = {}; c.dlast = -99; c.pv = (c.pv || 0) + 1;
+  // the founding story: investors pay up for a new founder, fading over four years (what momentum 55 used to do)
+  this.addMod(co, { id: 'story', label: 'Founding story', months: 48, val: 4, fade: 1 });
+};
+Game.prototype.ensurePeople = function () {
+  var self = this, used = {};
+  this.cos.forEach(function (c) { if (c.founder) used[c.founder.id] = 1; });
+  this.cos.forEach(function (c, i) {
+    if (c.founder) return;
+    var pref = i === 1 ? 'tycoon' : i === 2 ? 'engineer' : 'organizer', pick = !used[pref] ? pref : FOUNDERS.filter(function (f) { return !used[f.id]; })[0].id;
+    used[pick] = 1; self.initPeople(i, pick, mulberry32(self.seed + i * 911));
+    if (self.month > 48) { c.mods = []; c.pv++; } // an old save: the founding story is long over
+  });
+};
+
+// ---------- effects: founder ability + unique building + traits + active modifiers, merged into fx() ----------
+var PFX_MUL = ['research', 'build', 'debt', 'lease', 'orbit', 'buy', 'buyE', 'freight', 'calm'];
+Game.prototype.peopleFx = function (co, F, mul) {
+  var c = this.cos[co]; if (!c.founder) return; F.sent = F.sent || 0; F.rate = F.rate || 0; if (F.calm === undefined) F.calm = 1;
+  var add = function (e) {
+    if (!e) return;
+    if (e.out) mul(F.out, e.out); if (e.gen) mul(F.gen, e.gen); if (e.up) mul(F.up, e.up);
+    if (e.euse) mul(F.euse, e.euse);
+    PFX_MUL.forEach(function (k) { if (e[k]) F[k] = (F[k] === undefined ? 1 : F[k]) * e[k]; });
+    if (e.sent) F.sent += e.sent; if (e.rate) F.rate += e.rate;
+  };
+  var f = FOUNDER[c.founder.id]; if (f) { add(f.ability.fx); add(f.uniq.fx); }
+  (c.traits || []).forEach(function (t) { add(TRAITS[t] && TRAITS[t].fx); });
+  (c.mods || []).forEach(function (m) { add(m.fx); if (m.sent) F.sent += m.sent; });
+};
+// hype: the part of the valuation multiple that comes from the founder, traits and recent decisions (was momentum * .09)
+Game.prototype.hype = function (co) {
+  var c = this.cos[co], v = 0, m = this.month; if (!c.founder) return 0;
+  var f = FOUNDER[c.founder.id]; if (f && f.ability.fx.val) v += f.ability.fx.val;
+  (c.traits || []).forEach(function (t) { var T = TRAITS[t]; if (T && T.fx.val) v += T.fx.val; });
+  (c.mods || []).forEach(function (x) { if (!x.val) return; var left = x.until - m, k = x.fade ? clamp(left / Math.max(1, x.months), 0, 1) : 1; v += x.val * k; });
+  return clamp(v, -3, 8);
+};
+Game.prototype.addMod = function (co, mod) {
+  var c = this.cos[co], m = {}; for (var k in mod) m[k] = mod[k]; m.start = this.month; m.until = this.month + (mod.months || 12);
+  c.mods = (c.mods || []).filter(function (x) { return !(mod.id && x.id === mod.id && !mod.stack); }); c.mods.push(m); c.pv = (c.pv || 0) + 1;
+};
+// sentiment a town gets from the companies near it (ability, traits, modifiers) and from decisions aimed at it
+Game.prototype.townSent = function (tw) {
+  var v = 0, m = this.month;
+  if (tw.sadj && tw.sadj.length) { tw.sadj = tw.sadj.filter(function (s) { return s.until > m; }); tw.sadj.forEach(function (s) { v += s.v; }); }
+  for (var co = 0; co < this.cos.length; co++) { var c = this.cos[co]; if (!c.alive || !c.founder) continue; if (this.nearTowns(co)[tw.id]) v += this.fx(co).sent || 0; }
+  for (var co2 = 0; co2 < this.cos.length; co2++) { var c2 = this.cos[co2]; if (c2.alive && (c2.traits || []).indexOf('giver') >= 0 && !this.nearTowns(co2)[tw.id]) v += TRAITS.giver.fx.sent; }
+  return clamp(v, -30, 30);
+};
+
+// ---------- traits from deeds ----------
+Game.prototype.deedDone = function (co, deed, n) {
+  var c = this.cos[co]; c.deeds = c.deeds || {}; c.deeds[deed] = (c.deeds[deed] || 0) + (n || 1);
+  for (var id in TRAITS) { var T = TRAITS[id]; if (T.deed === deed && c.deeds[deed] >= T.n && c.traits.indexOf(id) < 0) this.gainTrait(co, id); }
+};
+Game.prototype.gainTrait = function (co, id) {
+  var c = this.cos[co], T = TRAITS[id]; if (!T || c.traits.indexOf(id) >= 0) return;
+  if (T.not) { var j = c.traits.indexOf(T.not); if (j >= 0) c.traits.splice(j, 1); }
+  c.traits.push(id); var dropped = c.traits.length > TRAIT_MAX ? c.traits.shift() : null; c.pv = (c.pv || 0) + 1;
+  var who = c.founder ? c.founder.name : c.name;
+  this.headline(co, who + ' is now known as ' + (/^[AEIOU]/.test(T.name) ? 'an ' : 'a ') + T.name + (dropped ? ' (no longer ' + TRAITS[dropped].name + ')' : ''), 1);
+  this.events.push({ type: 'trait', co: co, id: id });
+};
+
+// ---------- decisions ----------
+// each: on (deed kinds that raise it), cd (months before it can come again), urgent (skips the gap between decisions),
+// when(g, co, d) optional gate, card(g, co, d) -> { kicker, title, lines, scene, tone, opts: [{ t, tag, e }] }
+// effect e: cash, sent { v, months, to: 'tw'|'near'|'all'|'ports' }, mod {...}, deed, trait, endStrike, stake, wadj { g, f },
+//           pop { f, to }, fric { v, to }, later { id, months }, odds { p, win: e, lose: e }
+var DGAP = 3; // months between non-urgent decisions for one company
+var DECISIONS = {
+  strike: { on: ['strike'], cd: 4, urgent: 1, card: function (g, co, d) {
+    var tw = g.towns[d.tw], b = g.buildings[d.b], S = pScale(g.cos[co]), nm = b ? g.bName(co, b.type) : 'plant';
+    return { kicker: 'Walkout', title: 'Workers walk out at the ' + nm + ' near ' + tw.name, scene: 'strike', tone: 'warn',
+      lines: ['The plant is down for two months unless you act. The union wants a share of what the humanoids earn, written down.'],
+      opts: [{ t: 'Meet their demands', tag: 'people', e: { cash: -S * .8, endStrike: 1, sent: { v: 12, months: 24, to: 'tw' }, deed: 'met' } },
+        { t: 'Bring in humanoids', tag: 'profit', e: { endStrike: 1, sent: { v: -15, months: 24, to: 'tw' }, deed: 'broke' } },
+        { t: 'Wait it out', tag: 'none', e: { sent: { v: -4, months: 12, to: 'tw' } } }] };
+  } },
+  sabotage: { on: ['sabotage'], cd: 6, urgent: 1, card: function (g, co, d) {
+    var tw = g.towns[d.tw], S = pScale(g.cos[co]);
+    return { kicker: 'Sabotage', title: 'A plant near ' + tw.name + ' is destroyed', scene: 'sabotage', tone: 'urgent',
+      lines: ['Nobody was hurt. The town is split between people who saw it coming and people who did it.'],
+      opts: [{ t: 'Rebuild and hire from the town', tag: 'people', e: { cash: -S * .5, sent: { v: 10, months: 24, to: 'tw' }, deed: 'met' } },
+        { t: 'Private security everywhere', tag: 'profit', e: { mod: { id: 'security', label: 'Private security', months: 24, fx: { calm: .5, up: { '*': 1.02 } } }, sent: { v: -8, months: 24, to: 'tw' }, deed: 'broke' } }] };
+  } },
+  protest: { on: ['protest'], cd: 8, card: function (g, co, d) {
+    var tw = g.towns[d.tw], S = pScale(g.cos[co]);
+    return { kicker: 'Protest', title: 'Crowds outside your plants in ' + tw.name, scene: 'protest', tone: 'warn',
+      lines: ['Wages in ' + tw.name + ' are ' + Math.round(tw.wage * 100) + '% of what they were. The signs mention you by name.'],
+      opts: [{ t: 'Fund retraining in ' + tw.name, tag: 'people', e: { cash: -S * .6, sent: { v: 15, months: 36, to: 'tw' }, fric: { v: -.3, to: 'tw' }, deed: 'gave' } },
+        { t: 'Run an ad campaign', tag: 'hype', e: { cash: -S * .2, mod: { id: 'ads', label: 'Ad campaign', months: 12, val: .4, fade: 1 }, sent: { v: -3, months: 12, to: 'tw' }, deed: 'spun' } },
+        { t: 'Ignore it', tag: 'none', e: {} }] };
+  } },
+  datacenter: { on: ['first:dc', 'first:training', 'first:supercluster'], cd: 18, card: function (g, co, d) {
+    var b = g.buildings[d.b], tw = g.nearestTown(b.tile), S = pScale(g.cos[co]), nm = g.bName(co, b.type);
+    return { kicker: 'Datacenter', title: 'Your ' + nm + ' draws as much power as ' + tw.name, scene: 'grid', tone: 'good',
+      lines: ['It came online this month. The town council wants to know whose lights go out first in a heat wave.'],
+      opts: [{ t: 'Build it its own clean power', tag: 'green', e: { cash: -S * .8, sent: { v: 4, months: 24, to: 'tw' }, deed: 'clean' } },
+        { t: 'Share the town grid', tag: 'profit', e: { mod: { id: 'gridshare', label: 'Shared town grid', months: 24, fx: { buyE: .9 } }, sent: { v: -10, months: 24, to: 'tw' } } },
+        { t: 'Open it to schools and hospitals', tag: 'people', e: { mod: { id: 'opencompute', label: 'Compute for the public', months: 36, fx: { out: { dc: .9, training: .9, supercluster: .9 } }, val: .6, fade: 1 }, sent: { v: 6, months: 36, to: 'near' }, deed: 'gave' } }] };
+  } },
+  collapse: { on: ['collapse'], cd: 60, urgent: 1, card: function (g, co, d) {
+    var S = pScale(g.cos[co]), gn = GNAME[d.g];
+    return { kicker: 'Market collapse', title: 'The ' + lcGood(d.g) + ' market has collapsed', scene: 'blackout', tone: 'urgent',
+      lines: ['You sell more ' + lcGood(d.g) + ' than anyone. The world price is a third of what it should be and producers everywhere are closing. Port towns are losing jobs.'],
+      opts: [{ t: 'Cut output and let it recover', tag: 'people', e: { mod: { id: 'cut:' + d.g, label: 'Output cut: ' + gn, months: 12, fx: { out: g.makersOut(d.g, .75) } }, deed: 'stewarded' } },
+        { t: 'Corner the market', tag: 'profit', e: { wadj: { g: d.g, f: .6 }, sent: { v: -8, months: 24, to: 'ports' }, deed: 'cornered', later: { id: 'antitrust', months: 12 } } },
+        { t: 'Buy the failing producers', tag: 'growth', e: { cash: -S * 2, wadj: { g: d.g, f: .75 }, mod: { id: 'rollup', label: 'Bought out ' + lcGood(d.g) + ' rivals', months: 24, val: .5, fade: 1 }, sent: { v: 5, months: 24, to: 'ports' } } }] };
+  } },
+  antitrust: { on: ['antitrust'], cd: 36, urgent: 1, card: function (g, co, d) {
+    var S = pScale(g.cos[co]);
+    return { kicker: 'Regulators', title: 'Regulators open an inquiry into ' + g.cos[co].name, scene: 'overtake', tone: 'warn',
+      lines: ['The complaint says you sell below cost to drive others out. Your lawyers say that is called being efficient.'],
+      opts: [{ t: 'Settle', tag: 'people', e: { cash: -S * 1.5, mod: { id: 'settled', label: 'Settled with regulators', months: 12, val: -.3, fade: 1 } } },
+        { t: 'Lobby', tag: 'profit', e: { cash: -S * .6, sent: { v: -3, months: 24, to: 'all' }, deed: 'lobbied' } },
+        { t: 'Fight it in court (even odds)', tag: 'hype', e: { odds: { p: .5, win: { mod: { id: 'won', label: 'Won in court', months: 12, val: 1, fade: 1 } }, lose: { cash: -S * 3, mod: { id: 'decree', label: 'Consent decree', months: 24, fx: { build: 1.1 }, val: -.6 } } } } }] };
+  } },
+  automate: { on: ['automate'], cd: 12, card: function (g, co, d) {
+    var tw = g.towns[d.tw], S = pScale(g.cos[co]);
+    return { kicker: 'Automation', title: tw.name + ' goes autonomous', scene: 'lead', tone: 'good',
+      lines: ['Your humanoids now do work people in ' + tw.name + ' were paid for. Some of them are at the town hall tonight.'],
+      opts: [{ t: 'Pay a transition dividend', tag: 'people', e: { cash: -S * .4, sent: { v: 12, months: 36, to: 'tw' }, deed: 'gave' } },
+        { t: 'Retrain them for your plants', tag: 'growth', e: { mod: { id: 'retrain', label: 'Retraining programme', months: 24, fx: { up: { '*': 1.01 } } }, sent: { v: 6, months: 24, to: 'tw' } } },
+        { t: 'Call it progress', tag: 'hype', e: { mod: { id: 'progress', label: 'Automation story', months: 12, val: .5, fade: 1 }, sent: { v: -8, months: 24, to: 'tw' }, deed: 'automated' } }] };
+  } },
+  beat: { on: ['beat'], cd: 15, chance: .5, card: function (g, co, d) {
+    var S = pScale(g.cos[co]);
+    return { kicker: 'Record quarter', title: 'Revenue beats the quarter', scene: 'milestone', tone: 'good',
+      lines: ['Analysts are pleased. The people in your plants read the same numbers.'],
+      opts: [{ t: 'Raise wages everywhere', tag: 'people', e: { mod: { id: 'wages', label: 'Wage rise', months: 24, fx: { up: { '*': 1.03 } } }, sent: { v: 6, months: 24, to: 'near' }, deed: 'met' } },
+        { t: 'Pay a special dividend', tag: 'hype', e: { cash: -S * .5, mod: { id: 'divs', label: 'Special dividend', months: 12, val: .8, fade: 1 } } },
+        { t: 'Reinvest it all', tag: 'growth', e: { mod: { id: 'reinvest', label: 'Reinvestment push', months: 12, fx: { build: .95 } } } }] };
+  } },
+  miss: { on: ['miss'], cd: 12, card: function (g, co, d) {
+    return { kicker: 'Missed quarter', title: 'Revenue misses the quarter', scene: 'overtake', tone: 'warn',
+      lines: ['The call with analysts is in an hour. Your CFO has drafted two versions of your opening remarks.'],
+      opts: [{ t: 'Tell them the truth', tag: 'people', e: { mod: { id: 'truth', label: 'Honest guidance', months: 12, val: -.5, fade: 1 }, deed: 'truth' } },
+        { t: 'Spin it', tag: 'hype', e: { deed: 'spun', odds: { p: .6, win: {}, lose: { later: { id: 'expose', months: 6 } } } } },
+        { t: 'Cut costs', tag: 'profit', e: { mod: { id: 'cuts', label: 'Cost cuts', months: 12, fx: { up: { '*': .95 } } }, sent: { v: -6, months: 12, to: 'near' }, deed: 'broke' } }] };
+  } },
+  expose: { on: ['expose'], cd: 12, urgent: 1, card: function (g, co, d) {
+    var S = pScale(g.cos[co]);
+    return { kicker: 'Expose', title: 'A newspaper checks your numbers', scene: 'overtake', tone: 'urgent',
+      lines: ['Last year\'s spin did not survive contact with a spreadsheet.'],
+      opts: [{ t: 'Apologise and restate', tag: 'people', e: { cash: -S * .3, mod: { id: 'restate', label: 'Restatement', months: 12, val: -.8, fade: 1 }, deed: 'truth' } },
+        { t: 'Deny everything', tag: 'hype', e: { mod: { id: 'denial', label: 'Credibility gap', months: 24, val: -1.5, fade: 1, fx: { rate: .006 } } } }] };
+  } },
+  keynote: { on: ['keynote'], cd: 0, urgent: 1, card: function (g, co, d) {
+    var n = Math.min(4, d.n || 0);
+    return { kicker: 'Keynote', title: 'You take the stage', scene: 'launch', tone: 'good',
+      lines: [(n ? n + ' new thing' + (n === 1 ? '' : 's') + ' to show since the last one.' : 'Nothing new to show since the last one.') + ' The room is full. What do you tell them?'],
+      opts: [{ t: 'Promise the moon', tag: 'hype', e: { mod: { id: 'promise', label: 'Big promise', months: 18, val: 1 + .5 * n, fade: 1 }, later: { id: 'promise', months: 18, rev: g.cos[co].revEma }, deed: 'spun' } },
+        { t: 'Show the work', tag: 'growth', e: { mod: { id: 'showwork', label: 'Keynote', months: 24, val: .3 + .35 * n, fade: 1 } } },
+        { t: 'Talk about the people', tag: 'people', e: { mod: { id: 'people', label: 'People keynote', months: 18, val: .3, fade: 1 }, sent: { v: 5, months: 18, to: 'near' } } }] };
+  } },
+  promise: { on: ['promise'], cd: 0, urgent: 1, card: function (g, co, d) {
+    var c = g.cos[co], ok = c.revEma >= (d.rev || 0) * 1.3;
+    return ok ? { kicker: 'Promise kept', title: 'You said it would happen. It happened.', scene: 'milestone', tone: 'good',
+      lines: ['Revenue is up ' + Math.round((c.revEma / Math.max(1, d.rev) - 1) * 100) + '% since the keynote.'],
+      opts: [{ t: 'Take a bow', tag: 'hype', e: { deed: 'delivered', mod: { id: 'kept', label: 'Promise kept', months: 12, val: .8, fade: 1 } } }] }
+      : { kicker: 'Promise due', title: 'Investors ask about your promise', scene: 'overtake', tone: 'warn',
+      lines: ['Revenue is ' + (c.revEma >= d.rev ? 'up only ' + Math.round((c.revEma / Math.max(1, d.rev) - 1) * 100) + '%' : 'down') + ' since you promised the moon. They need at least 30%.'],
+      opts: [{ t: 'Admit the delay', tag: 'people', e: { mod: { id: 'delay', label: 'Missed promise', months: 12, val: -1, fade: 1 }, deed: 'truth' } },
+        { t: 'Promise even bigger', tag: 'hype', e: { mod: { id: 'bigger', label: 'Bigger promise', months: 12, val: .6, fade: 1 }, later: { id: 'reckoning', months: 12 }, deed: 'spun' } }] };
+  } },
+  reckoning: { on: ['reckoning'], cd: 0, urgent: 1, card: function (g, co, d) {
+    return { kicker: 'Reckoning', title: 'The market stops believing you', scene: 'rescue', tone: 'urgent', lines: ['Two promises, no moon.'],
+      opts: [{ t: 'Take the hit', tag: 'none', e: { mod: { id: 'reckoning', label: 'Broken promises', months: 24, val: -2, fade: 1, fx: { rate: .008 } } } }] };
+  } },
+  giving: { on: ['idle'], cd: 36, card: function (g, co, d) {
+    var c = g.cos[co], S = pScale(c);
+    return { kicker: 'A question', title: 'You have more cash than you can spend', scene: 'milestone', tone: 'good',
+      lines: ['$' + fmtB(c.cash) + ' in the bank, ' + Math.round(c.cash / S) + ' months of revenue. A journalist asks what it is for.'],
+      opts: [{ t: 'Endow a foundation with 5% of your stake', tag: 'people', e: { stake: -.05, sent: { v: 6, months: 60, to: 'all' }, deed: 'gave', n: 2 } },
+        { t: 'Build housing in your towns', tag: 'people', e: { cash: -S * 4, pop: { f: 1.03, to: 'near' }, sent: { v: 10, months: 36, to: 'near' }, deed: 'gave' } },
+        { t: 'It is for building', tag: 'growth', e: { mod: { id: 'warchest', label: 'War chest', months: 12, fx: { build: .96 } } } }] };
+  } },
+  mega: { on: ['mega'], cd: 0, card: function (g, co, d) {
+    var b = g.buildings[d.b], nm = b ? g.bName(co, b.type) : 'megaproject';
+    return { kicker: 'Megaproject', title: 'The ' + nm + ' opens', scene: 'mega', tone: 'good', lines: ['The ribbon is cut. Who is it for?'],
+      opts: [{ t: 'Open it to the public', tag: 'people', e: { sent: { v: 8, months: 36, to: 'all' }, mod: { id: 'megaopen', label: nm + ' for everyone', months: 24, val: .5, fade: 1 } } },
+        { t: 'License it', tag: 'profit', e: { mod: { id: 'megalic', label: nm + ' licensing', months: 36, val: 1.2, fade: 1 } } }] };
+  } },
+  acquire: { on: ['acquire'], cd: 0, card: function (g, co, d) {
+    var t = g.cos[d.co];
+    return { kicker: 'Merger', title: 'Integrating ' + t.name, scene: 'acquire', tone: 'good', lines: [t.name + '\'s people are waiting for an email.'],
+      opts: [{ t: 'Keep every job', tag: 'people', e: { mod: { id: 'keepjobs', label: 'Kept ' + t.name + ' jobs', months: 24, fx: { up: { '*': 1.02 } } }, sent: { v: 8, months: 24, to: 'near' }, deed: 'met' } },
+        { t: 'Cut the overlap', tag: 'profit', e: { mod: { id: 'synergy', label: 'Synergies', months: 24, fx: { up: { '*': .94 } } }, sent: { v: -8, months: 24, to: 'near' }, deed: 'broke' } }] };
+  } },
+  succession: { on: ['age'], cd: 24, urgent: 1, card: function (g, co, d) {
+    var c = g.cos[co], f = c.founder, heirs = d.heirs || [];
+    return { kicker: 'Succession', title: f.name + ' is ' + g.founderAge(co) + ' and ready to step down', scene: 'milestone', tone: 'warn',
+      lines: ['The board has three names. The company keeps ' + FOUNDER[f.id].title.toLowerCase().replace(/^the /, 'its ') + '\'s ability and building; each heir brings one trait.'],
+      opts: heirs.map(function (h) { return { t: h.name + ' (' + TRAITS[h.trait].name + ')', tag: 'growth', e: { heir: h } }; }).concat([{ t: 'Stay on another five years', tag: 'none', e: { stay: 1 } }]) };
+  } }
+};
+var DEC_ON = {}; for (var dk in DECISIONS) DECISIONS[dk].on.forEach(function (k) { (DEC_ON[k] = DEC_ON[k] || []).push(dk); });
+
+// plants that make good g get out multiplier m (for output cuts)
+Game.prototype.makersOut = function (g, m) { var o = {}; for (var t in B) if (B[t].out && B[t].out[g]) o[t] = m; return o; };
+
+// something happened: raise the decision that answers it, if any (respecting cooldowns and the gap between decisions)
+Game.prototype.deed = function (co, kind, d) {
+  var c = this.cos[co]; if (!c || !c.alive || !c.founder) return;
+  if (kind === 'first' && d && d.b != null) { var bt = this.buildings[d.b] && this.buildings[d.b].type; if (bt === 'dc' || bt === 'training' || bt === 'supercluster') this.deedDone(co, 'dc'); kind = 'first:' + bt; }
+  var ids = DEC_ON[kind]; if (!ids) return;
+  for (var i = 0; i < ids.length; i++) if (this.offer(co, ids[i], d || {})) return;
+};
+Game.prototype.offer = function (co, id, d, force) {
+  var c = this.cos[co], D = DECISIONS[id], m = this.month; if (!D) return false;
+  if (!force) {
+    if (c.dcd[id] !== undefined && m < c.dcd[id]) return false;
+    if (!D.urgent && m - (c.dlast || -99) < DGAP) return false;
+    if (D.chance && this.rng() > D.chance) return false;
+    if (c.pending.some(function (p) { return p.id === id; })) return false;
+  }
+  c.dcd[id] = m + (D.cd || 0); if (!D.urgent) c.dlast = m;
+  var p = { id: id, d: d, m: m };
+  if (co !== 0 || c.ai) { this.choose(co, p, this.aiPick(co, p)); return true; }
+  c.pending.push(p); if (c.pending.length > 3) this.choose(co, c.pending[0], this.aiPick(co, c.pending[0]), 'board');
+  this.events.push({ type: 'decision', co: co, id: id });
+  return true;
+};
+Game.prototype.cardOf = function (co, p) { var D = DECISIONS[p.id]; if (!D) return null; try { return D.card(this, co, p.d || {}); } catch (e) { return null; } };
+// rivals (and the board, for a decision left open): the option the founder's agenda likes best that the company can pay for
+Game.prototype.aiPick = function (co, p) {
+  var c = this.cos[co], cd = this.cardOf(co, p); if (!cd) return -1; var F = this.founderOf(co), ag = (F && F.agenda) || {}, best = 0, bs = -1e9, self = this;
+  cd.opts.forEach(function (o, i) { var cost = -(o.e.cash || 0); if (cost > Math.max(0, c.cash) * .5) return; var s = (ag[o.tag] || 0) + self.rng() * .4; if (s > bs) { bs = s; best = i; } });
+  return best;
+};
+// apply option i of pending decision p; by: 'board' when the player let it lapse
+Game.prototype.choose = function (co, p, i, by) {
+  var c = this.cos[co]; c.pending = c.pending.filter(function (x) { return x !== p; });
+  var cd = this.cardOf(co, p); if (!cd || i < 0 || !cd.opts[i]) return null; var o = cd.opts[i];
+  var res = this.applyE(co, o.e, p.d || {});
+  c.dlog.push({ m: this.month, id: p.id, title: cd.title, choice: o.t, by: by || '', note: res || '' }); if (c.dlog.length > 40) c.dlog.shift();
+  if (co !== 0) { var who = c.founder ? c.founder.name.split(' ')[1] : c.name; this.log.push({ m: this.month, co: co, text: c.name + ': ' + who + ' chose "' + o.t + '" (' + cd.title.replace(/^Your /, 'their ') + ')', tone: 0 }); }
+  else this.mark(o.t, 'policy');
+  return o;
+};
+Game.prototype.townsFor = function (co, to, d) {
+  var self = this;
+  if (to === 'tw') return d.tw != null ? [this.towns[d.tw]] : [];
+  if (to === 'all') return this.towns.slice();
+  if (to === 'ports') return this.ports().map(function (i) { return self.towns[i]; });
+  var n = this.nearTowns(co); return this.towns.filter(function (t) { return n[t.id]; });
+};
+Game.prototype.applyE = function (co, e, d) {
+  var c = this.cos[co], self = this, m = this.month, note = '';
+  if (!e) return '';
+  if (e.odds) { var win = this.rng() < e.odds.p; note = win ? 'won' : 'lost'; this.applyE(co, win ? e.odds.win : e.odds.lose, d); }
+  if (e.cash) c.cash += e.cash;
+  if (e.stake) c.stake = Math.max(.01, c.stake * (1 + e.stake));
+  if (e.endStrike && d.b != null && this.buildings[d.b]) this.buildings[d.b].strike = 0;
+  if (e.sent) this.townsFor(co, e.sent.to, d).forEach(function (tw) { (tw.sadj || (tw.sadj = [])).push({ v: e.sent.v, until: m + e.sent.months, co: co }); });
+  if (e.fric) this.townsFor(co, e.fric.to, d).forEach(function (tw) { tw.friction = clamp(tw.friction + e.fric.v, 0, 1.2); });
+  if (e.pop) this.townsFor(co, e.pop.to, d).forEach(function (tw) { tw.pop *= e.pop.f; });
+  if (e.wadj) { var mk = this.mkt[e.wadj.g]; mk.wadj = (mk.wadj || 1) * e.wadj.f; }
+  if (e.mod) this.addMod(co, e.mod);
+  if (e.later) c.later.push({ id: e.later.id, at: m + e.later.months, d: { rev: e.later.rev } });
+  if (e.deed) this.deedDone(co, e.deed, e.n);
+  if (e.trait) this.gainTrait(co, e.trait);
+  if (e.heir) { var f = c.founder, h = e.heir; c.founder = { id: f.id, name: h.name, born: h.born, gen: (f.gen || 1) + 1 }; this.gainTrait(co, h.trait); this.headline(co, h.name + ' takes over from ' + f.name, 1); c.pv++; }
+  if (e.stay) c.founder.stayTo = m + 60;
+  return note;
+};
+
+// ---------- monthly: modifiers expire, later decisions come due, market collapses, idle cash, age ----------
+Game.prototype.peopleMonth = function (co) {
+  var c = this.cos[co], m = this.month, self = this; if (!c.alive || !c.founder) return;
+  var n0 = c.mods.length; c.mods = c.mods.filter(function (x) { return x.until > m; }); if (c.mods.length !== n0) c.pv++;
+  var due = c.later.filter(function (l) { return l.at <= m; }); c.later = c.later.filter(function (l) { return l.at > m; });
+  due.forEach(function (l) { self.offer(co, l.id, l.d || {}, true); });
+  // the player's open decisions: the board settles anything left for three months
+  if (co === 0) c.pending.slice().forEach(function (p) { if (m - p.m >= 3) self.choose(0, p, self.aiPick(0, p), 'board'); });
+  // market collapse: world price at the floor, and this company sold the most of it last month
+  if (m % 3 === 0) GOODS.forEach(function (g) {
+    if (g === 'energy') return; var mk = self.mkt[g], pref = MKT[g][0] * Math.pow(1.01, Math.floor(m / 12)); if ((mk.world || mk.p) > pref * .45) return;
+    var mine = (c.sold && c.sold[g]) || 0; if (mine <= 1) return;
+    for (var o = 0; o < self.cos.length; o++) if (o !== co && self.cos[o].alive && ((self.cos[o].sold && self.cos[o].sold[g]) || 0) > mine) return;
+    if (self.offer(co, 'collapse', { g: g })) return;
+  });
+  // idle cash: more than 18 months of revenue sitting in the bank
+  if (c.cash > Math.max(3000, pScale(c) * 18)) this.offer(co, 'giving', {});
+  // age: from 70, about one year in eight the founder asks to step down
+  var age = this.founderAge(co);
+  if (age >= 70 && !(c.founder.stayTo > m) && this.rng() < .011) {
+    var r = this.rng, used = {}, heirs = [], tids = Object.keys(TRAITS).filter(function (t) { return c.traits.indexOf(t) < 0; });
+    for (var k = 0; k < 3; k++) { var tr = tids.splice(Math.floor(r() * tids.length), 1)[0]; heirs.push({ name: HEIR_FIRST[Math.floor(r() * HEIR_FIRST.length)] + ' ' + HEIR_LAST[Math.floor(r() * HEIR_LAST.length)], born: START_YEAR + Math.floor(m / 12) - (38 + Math.floor(r() * 14)), trait: tr }); }
+    this.offer(co, 'succession', { heirs: heirs });
+  }
+  if (co === 0) this.worldReturn();
+  c.momentum = this.hype(co); // kept for charts and saves: the hype part of the multiple, in turns of revenue
+};
+
+// founders at the start of a run: the player's pick; rivals get one that fits their style, never the player's
+Game.prototype.initFounders = function (pf) {
+  var r = mulberry32(this.seed ^ 0x5eed), mine = FOUNDER[pf] ? pf : 'engineer';
+  this.initPeople(0, mine, r);
+  var pools = { 1: ['tycoon', 'financier', 'gridmaster'], 2: ['engineer', 'rocketeer', 'futurist', 'organizer'] }, taken = {}; taken[mine] = 1;
+  for (var co = 1; co < this.cos.length; co++) {
+    var pool = (pools[co] || FOUNDERS.map(function (f) { return f.id; })).filter(function (id) { return !taken[id]; });
+    var id = pool.length ? pool[Math.floor(r() * pool.length)] : FOUNDERS.filter(function (f) { return !taken[f.id]; })[0].id;
+    taken[id] = 1; this.initPeople(co, id, r);
+  }
+};
+// world producers that left a market (cornered or bought out) drift back, about 2% of the gap a month
+Game.prototype.worldReturn = function () { var self = this; GOODS.forEach(function (g) { var mk = self.mkt[g]; if (mk.wadj && mk.wadj < 1) { mk.wadj += (1 - mk.wadj) * .02; if (mk.wadj > .995) delete mk.wadj; } }); };
+
+// ---------- what an option does, in words (the window shows this under each button; the log keeps it) ----------
+var FXW = { research: 'research cost', build: 'building cost', lease: 'lease income', orbit: 'orbital income', buyE: 'grid power price', buy: 'input prices', freight: 'freight cost', debt: 'credit line', calm: 'unrest odds' };
+function pDelta(m) { var p = Math.round((m - 1) * 100); return (p > 0 ? '+' : '') + p + '%'; }
+Game.prototype.fxText = function (co, fx) {
+  var out = [], self = this; if (!fx) return out;
+  ['out', 'gen'].forEach(function (k) { if (fx[k]) for (var t in fx[k]) out.push(self.bName(co, t) + ' ' + (k === 'gen' ? 'power ' : 'output ') + pDelta(fx[k][t])); });
+  if (fx.euse) for (var t2 in fx.euse) out.push(B[t2].name + ' energy ' + pDelta(fx.euse[t2]));
+  if (fx.up) for (var t3 in fx.up) out.push((t3 === '*' ? 'upkeep' : B[t3].name + ' upkeep') + ' ' + pDelta(fx.up[t3]));
+  for (var k in FXW) if (fx[k]) out.push(FXW[k] + ' ' + pDelta(fx[k]));
+  if (fx.rate) out.push('interest ' + (fx.rate > 0 ? '+' : '') + (fx.rate * 100).toFixed(1) + ' pts');
+  if (fx.sent) out.push('towns near you ' + (fx.sent > 0 ? '+' : '') + fx.sent + ' sentiment');
+  return out;
+};
+Game.prototype.effText = function (co, e, d) {
+  var c = this.cos[co], out = [], self = this, where = { tw: d && d.tw != null ? this.towns[d.tw].name : 'the town', near: 'towns near you', all: 'every town', ports: 'port towns' };
+  if (!e) return out;
+  if (e.cash) out.push((e.cash < 0 ? '−' : '+') + money(Math.abs(e.cash)));
+  if (e.stake) out.push('stake ' + Math.round(e.stake * 100) + '% (' + money(Math.abs(e.stake) * c.stake * c.valuation) + ')');
+  if (e.endStrike) out.push('plant back now');
+  if (e.sent) out.push(where[e.sent.to] + ' ' + (e.sent.v > 0 ? '+' : '') + e.sent.v + ' sentiment, ' + e.sent.months + ' mo');
+  if (e.fric) out.push('friction ' + Math.round(e.fric.v * 100) + '%');
+  if (e.pop) out.push('population ' + pDelta(e.pop.f) + ' in ' + where[e.pop.to]);
+  if (e.wadj) out.push('world ' + lcGood(e.wadj.g) + ' supply ' + pDelta(e.wadj.f) + ', returning slowly');
+  if (e.mod) { var m = e.mod, fx = this.fxText(co, m.fx); if (m.val) fx.unshift('hype ' + (m.val > 0 ? '+' : '') + m.val.toFixed(1) + (m.fade ? ' fading' : '')); if (m.sent) fx.push('towns near you ' + m.sent); if (fx.length) out.push(fx.join(', ') + ' for ' + m.months + ' mo'); }
+  if (e.later) out.push(e.later.id === 'antitrust' ? 'regulators in ' + e.later.months + ' mo' : 'comes due in ' + e.later.months + ' mo');
+  if (e.deed) for (var id in TRAITS) { var T = TRAITS[id]; if (T.deed === e.deed && (c.traits || []).indexOf(id) < 0) out.push('toward ' + T.name + ' (' + Math.min(T.n, ((c.deeds || {})[e.deed] || 0) + (e.n || 1)) + '/' + T.n + ')'); }
+  if (e.heir) out.push('trait ' + TRAITS[e.heir.trait].name + ': ' + TRAITS[e.heir.trait].text);
+  if (e.stay) out.push('asked again in five years');
+  if (e.odds) { var w = this.effText(co, e.odds.win, d), l = this.effText(co, e.odds.lose, d); out.push(Math.round(e.odds.p * 100) + '%: ' + (w.join(', ') || 'nothing more') + '; otherwise ' + (l.join(', ') || 'nothing more')); }
+  return out;
+};
+
+// ---------- giving, at any time (People screen): goodwill bought where it is spent; once a year ----------
+Game.prototype.give = function (co, arg) {
+  var c = this.cos[co], m = this.month, S = pScale(c); if (c.giveCD > m) return '';
+  if (arg === 'foundation') {
+    if (c.stake < .05) return ''; c.stake *= .98; this.applyE(co, { sent: { v: 4, months: 60, to: 'all' }, deed: 'gave' }, {}); c.giveCD = m + 12;
+    this.headline(co, (c.founder ? c.founder.name : c.name) + ' endows a foundation', 1); if (co === 0) this.mark('Foundation', 'policy'); return 'Foundation endowed: every town +4 for five years';
+  }
+  var p = String(arg).split(':'); if (p[0] !== 'town') return ''; var tw = this.towns[+p[1]]; if (!tw || c.cash < S) return '';
+  c.cash -= S; this.applyE(co, { sent: { v: 15, months: 36, to: 'tw' }, fric: { v: -.3, to: 'tw' }, deed: 'gave' }, { tw: tw.id }); c.giveCD = m + 12;
+  this.headline(co, c.name + ' funds schools and clinics in ' + tw.name, 1); if (co === 0) this.mark('Gave to ' + tw.name, 'policy'); return tw.name + ': +15 sentiment for three years';
 };
 
 ;
@@ -4618,7 +5112,7 @@ function demographics(g) {
     ['Towns served', function (r) { return g.towns.filter(function (t) { return (g.cover[t.tile] >> r.id) & 1; }).length; }, function (v) { return String(Math.round(v)); }],
     ['Technologies', function (r) { return Object.keys(r.tech).length; }, function (v) { return String(Math.round(v)); }],
     ['Humanoids leased', function (r) { return g.towns.reduce(function (a, t) { return a + (t.robots[r.id] || 0); }, 0); }, function (v) { return num(v) + 'k'; }],
-    ['Momentum', function (r) { return r.momentum; }, function (v) { return String(Math.round(v)); }],
+    ['Hype', function (r) { return r.momentum; }, function (v) { return (v >= 0 ? '+' : '') + (+v || 0).toFixed(1) + '×'; }],
     ['Share of world supply', function (r) { var s2 = 0, t2 = 0; GOODS.forEach(function (gd) { var sup = g.mkt[gd].sup || 0; if (sup > 0) { s2 += (r.sold[gd] || 0) * g.mkt[gd].p; t2 += sup * g.mkt[gd].p; } }); return t2 ? s2 / t2 : 0; }, function (v) { return (v * 100).toFixed(1) + '%'; }]
   ];
   var h = '<table class="tbl demo"><thead><tr><th>Figure</th><th>You</th><th>Rank</th><th>Best</th><th>Average</th><th>Worst</th></tr></thead><tbody>';
@@ -4670,7 +5164,7 @@ var STATS_TABS = {
       kpi('Valuation', money(c.valuation), c.vparts ? (c.vparts.base + c.vparts.mom + c.vparts.growth + (c.tech.f_index ? 2 : 0)).toFixed(1) + '× revenue (hype ' + c.vparts.mom.toFixed(1) + ', growth ' + c.vparts.growth.toFixed(1) + ')' : '', '', '', rankChip(g, function (r) { return r.valuation; })) +
       kpi('Rank', '#' + rank + ' of ' + g.cos.filter(function (r) { return r.alive; }).length, 'by founder net worth') + '</div>';
     s += '<div class="g2"><div class="card"><div class="ct">Founder net worth vs rivals <small>log scale' + (dly ? ', daily' : '') + '</small></div><div class="chart tall" id="c1"></div></div><div class="card"><div class="ct">' + (dly ? 'Revenue and costs per day' : 'Revenue and costs per month') + '</div><div class="chart tall" id="c3"></div></div></div>';
-    s += '<div class="g2"><div class="card"><div class="ct">Cash' + (dly ? ', daily' : ' and debt') + '</div><div class="chart" id="c4"></div></div><div class="card"><div class="ct">Momentum</div><div class="chart" id="c2"></div></div></div>';
+    s += '<div class="g2"><div class="card"><div class="ct">Cash' + (dly ? ', daily' : ' and debt') + '</div><div class="chart" id="c4"></div></div><div class="card"><div class="ct">Hype</div><div class="chart" id="c2"></div></div></div>';
     s += '<div class="btns" style="justify-content:flex-start"><button data-act="copy">Copy run report</button><button data-act="save">Save game</button></div><div class="fine">Triangles under each chart mark your decisions: gold for capital and policy, violet for management, blue for research. 2Y shows daily data. Click a legend entry to hide a series.</div>';
     if (dly) {
       var x = { daily: { day0: D.day0 } };
@@ -4682,7 +5176,7 @@ var STATS_TABS = {
       charts.push(['c3', { id: 'rc', mkinds: ['tech', 'mgmt'], series: [{ data: h.rev, color: '#8ff0b4', label: 'Revenue', main: true }, { data: h.cost, color: '#ff8f80', label: 'Costs' }, { data: h.rev.map(function (v, i) { return v - h.cost[i]; }), color: '#e8eef6', label: 'Profit', dash: [3, 3] }], fmt: money }]);
       charts.push(['c4', { id: 'cd', mkinds: ['policy'], series: [{ data: h.cash, color: '#9fe6ff', label: 'Cash', main: true }, { data: h.debt, color: '#ff8f80', label: 'Debt', dash: [4, 3] }], fmt: money }]);
     }
-    charts.push(['c2', { id: 'mom', mkinds: ['policy'], series: [{ data: h.mom, color: '#c6a6ff', label: 'Momentum', fill: true, main: true }], fmt: function (v) { return String(Math.round(v)); } }]);
+    charts.push(['c2', { id: 'mom', mkinds: ['policy'], series: [{ data: h.mom, color: '#c6a6ff', label: 'Hype', fill: true, main: true }], fmt: function (v) { return (+v || 0).toFixed(1) + '×'; } }]);
     return s;
   },
   pnl: function (g, c, charts) {
@@ -5042,6 +5536,7 @@ var IconKit = (function () {
   var HUE = {
     energy: '#f2b84b', metals: '#8fb0d0', silicon: '#c4b3f0', lithium: '#84eac2', chips: '#cfc25a', batteries: '#a6dc52', devices: '#58d2e8', humanoids: '#efdfc0', compute: '#e467d0',
     rare: '#d4835e', propellant: '#6fbff2', motors: '#f0a24e', engines: '#ee7044', satellites: '#9fcdf0', ships: '#d3dde6', vehicles: '#f06482', gridpacks: '#56d49a', roofs: '#7f9fd0', terminals: '#62c6b6', models: '#c08cf0', implants: '#f2b0cc',
+    copper: '#c26a38', inverters: '#b4dc5a', accel: '#5a78f0', rides: '#4fd2f0', charging: '#2aa860', habitats: '#dcc49a',
     research: '#6f9bff', gold: '#e6c27a', goldhi: '#f6dca4', steel: '#a8b5bc', slate: '#86aab4', red: '#ff6a5a', amber: '#ffbd4a', green: '#7fdc98', cyan: '#6fd3e0', sky: '#a6d8f5', rust: '#e0784c', paper: '#d8dfe2', teal: '#6cc4b4'
   };
   var SHADOW = '#0b1217', STEEL = '#9aa7ae', DARK = '#05090c';
@@ -5704,6 +6199,120 @@ var IconKit = (function () {
     D.line([a[0] + nx * .5, a[1] + ny * .5, b[0] - dx / L * r * 2 + nx * .5, b[1] - dy / L * r * 2 + ny * .5], D.w(.016, .5), rgba('#ffffff', .8));
   });
 
+  def('coppermine', 'b', HUE.copper, 'amber', function (D) {
+    var c = HUE.copper, s = STEEL; D.o = [.04, .55];
+    D.fill(D.E(-.55, .1, .45, .35), tone(c, -.1)); D.edge(D.E(-.55, .1, .45, .35), rgba(DARK, .4));
+    D.fill(D.E(-.55, .1, .35, .27), tone(c, -.25));
+    D.fill(D.E(-.55, .1, .25, .2), tone(c, -.4));
+    D.fill(D.E(-.55, .1, .15, .13), tone(c, -.55));
+    D.fill(D.E(-.55, .1, .1, .08), tone('#3a7a8a', .1)); D.edge(D.E(-.55, .1, .1, .08), rgba(DARK, .3));
+    var hall = D.box(.35, -.35, 0, .5, .4, .35, tone(s, -.05), { top: tone(c, .1) });
+    D.quad(hall.L, 0, .3, 1, .5, c);
+    if (D.lv >= 1) { D.seg(hall.L, .2, .1, .8, .1, D.w(.01, .5), rgba(DARK, .4)); D.seg(hall.L, .2, .2, .8, .2, D.w(.01, .5), rgba(DARK, .4)); D.seg(hall.L, .2, .3, .8, .3, D.w(.01, .5), rgba(DARK, .4)); }
+    D.box(-.3, .4, 0, .12, .1, .18, tone(c, .15)); D.box(-.05, .4, 0, .12, .1, .18, tone(c, .15)); D.box(.2, .4, 0, .12, .1, .18, tone(c, .15));
+    var st = D.cyl(.55, .1, 0, .08, .3, s, { cap: tone(s, -.3) });
+    if (D.lv >= 1) { D.glint(hall.L(.5, .5)[0], hall.L(.5, .5)[1], .1, .03, .5, .4); D.rivet(-.3, .4, .02); D.rivet(-.05, .4, .02); D.rivet(.2, .4, .02); }
+  });
+  def('invplant', 'b', HUE.inverters, 'green', function (D) {
+    var c = HUE.inverters, s = STEEL; D.o = [.04, .55];
+    var hall = D.box(-.55, -.35, 0, 1.0, .7, .5, '#f0f4f2', { left: tone(c, .3), right: tone(c, .15), top: '#dce4e6' });
+    D.quad(hall.L, 0, .55, 1, .75, c);
+    if (D.lv >= 1) for (var k = 1; k < 5; k++) D.seg(hall.L, k / 5, .55, k / 5, .75, D.w(.01, .5), rgba(DARK, .4));
+    var an = D.box(.3, .15, 0, .35, .3, .28, tone(s, .05), { top: tone(c, .2) });
+    if (D.lv >= 1) [[.38, .22], [.48, .22], [.38, .34], [.48, .34]].forEach(function (p) { var d = D.iso(p[0], p[1], .28); D.fill(D.E(d[0], d[1], .045, .028), tone(c, .1)); D.edge(D.E(d[0], d[1], .045, .028), rgba(DARK, .35)); });
+    if (D.lv >= 1) [[-.7, .55], [-.45, .62], [-.2, .58]].forEach(function (p) { D.box(p[0], p[1], 0, .14, .1, .08, tone(s, -.1), { top: c }); });
+    D.glint(hall.L(.3, .4)[0], hall.L(.3, .4)[1], .12, .03, .5, .4);
+  });
+  def('accelfab', 'b', HUE.accel, 'violet', function (D) {
+    var c = HUE.accel, s = STEEL; D.o = [.04, .55];
+    var hall = D.box(-.6, -.4, 0, 1.1, .7, .5, tone(s, -.05), { left: tone(c, .2), right: tone(c, .1), top: '#d8e0e2' });
+    D.quad(hall.L, 0, .5, 1, .7, c);
+    if (D.lv >= 1) for (var k = 1; k < 5; k++) D.seg(hall.L, k / 5, .5, k / 5, .7, D.w(.01, .5), rgba(DARK, .4));
+    D.box(.25, .1, 0, .45, .35, .25, tone(s, .05), { top: tone(c, .15) });
+    var st1 = D.cyl(-.35, -.1, .5, .08, .65, s, { cap: '#2a3439' });
+    var st2 = D.cyl(-.1, -.1, .5, .08, .65, s, { cap: '#2a3439' });
+    var rc = D.iso(-.15, -.2, .5);
+    D.fill(D.P([rc[0] - .12, rc[1] - .07, rc[0] + .12, rc[1] - .07, rc[0] + .12, rc[1] + .07, rc[0] - .12, rc[1] + .07]), D.metal(c, rc[0] - .12, rc[1] - .07, rc[0] + .12, rc[1] + .07));
+    D.glint(hall.L(.3, .3)[0], hall.L(.3, .3)[1], .12, .03, .5, .4);
+  });
+  def('supercluster', 'b', HUE.models, 'violet', function (D) {
+    var c = HUE.models, s = STEEL; D.o = [.04, .55];
+    for (var i = 0; i < 4; i++) {
+      var hall = D.box(-.85 + i * .45, -.45, 0, .38, .6, .5, tone(s, -.15), { top: tone(s, -.25) });
+      D.quad(hall.L, 0, .55, 1, .75, c);
+      if (D.lv >= 1) {
+        for (var f = 0; f < 3; f++) {
+          var u = .2 + f * .3, v = .5;
+          var p = hall.T(u, v);
+          D.fill(D.E(p[0], p[1], .04, .025), '#1a232a');
+        }
+      }
+    }
+    D.cyl(-.9, -.2, .5, .08, .45, s, { cap: '#2a3439' });
+    D.cyl(.9, -.2, .5, .08, .45, s, { cap: '#2a3439' });
+    D.glow(0, -.35, .5, c, .5);
+  });
+  def('charger', 'b', HUE.charging, 'green', function (D) {
+    var c = HUE.charging, s = STEEL; D.o = [.04, .55];
+    var cx = [-.55, .55], cy = [-.35, .35];
+    var p0 = D.iso(cx[0], cy[0], .55), p1 = D.iso(cx[1], cy[0], .55), p2 = D.iso(cx[1], cy[1], .55), p3 = D.iso(cx[0], cy[1], .55);
+    var canopy = D.P([p0[0], p0[1], p1[0], p1[1], p2[0], p2[1], p3[0], p3[1]]);
+    D.fill(canopy, D.metal(tone(c, -.3), cx[0], cy[0], cx[1], cy[1]));
+    D.edge(canopy, rgba(DARK, .6), D.w(.015, .5));
+    if (D.lv >= 1) {
+      for (var i = 1; i < 4; i++) {
+        var t = i / 4;
+        var a = [p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t];
+        var b = [p3[0] + (p2[0] - p3[0]) * t, p3[1] + (p2[1] - p3[1]) * t];
+        D.line([a[0], a[1], b[0], b[1]], D.w(.01, .5), rgba(DARK, .4));
+      }
+    }
+    D.cyl(cx[0], cy[0], 0, .03, .55, s, { cap: tone(s, -.2) });
+    D.cyl(cx[1], cy[0], 0, .03, .55, s, { cap: tone(s, -.2) });
+    D.cyl(cx[1], cy[1], 0, .03, .55, s, { cap: tone(s, -.2) });
+    D.cyl(cx[0], cy[1], 0, .03, .55, s, { cap: tone(s, -.2) });
+    var posts = [[-.3, -.15], [.3, -.15], [-.3, .15], [.3, .15]];
+    posts.forEach(function (p) {
+      var b = D.box(p[0], p[1], 0, .12, .1, .28, '#f4f6f8', { top: c });
+      D.glow(b.T(.5, .5)[0], b.T(.5, .5)[1], .08, c, .6);
+    });
+    D.box(-.5, .3, 0, .3, .25, .3, tone(s, -.1), { top: c });
+    D.box(.45, .35, 0, .35, .3, .25, '#e8ece9', { left: tone(c, .2), top: '#cfd6d8' });
+    D.glint(p0[0], p0[1], .1, .03, .5, .4);
+  });
+  def('robotaxi', 'b', HUE.rides, 'cyan', function (D) {
+    var c = HUE.rides, s = STEEL; D.o = [.04, .55];
+    var dep = D.box(-.55, -.35, 0, 1.1, .7, .3, '#f0f3f5', { left: tone(c, .2), right: tone(c, .05), top: '#d8dee2' });
+    D.quad(dep.L, 0, .15, 1, .35, c);
+    D.quad(dep.L, .15, .35, .45, .85, '#1a232a'); D.quad(dep.L, .55, .35, .85, .85, '#1a232a');
+    [[-.35, .15], [0, .15], [.35, .15]].forEach(function (p) { var b = D.box(p[0], p[1], 0, .18, .14, .12, '#f4f6f8', { top: '#26313a' }); D.fill(D.C(b.T(.5, .5)[0], b.T(.5, .5)[1], .025), c); });
+    var m0 = D.iso(.45, -.2, 0), m1 = D.iso(.45, -.2, .55); D.lattice(m0, m1, D.w(.02, .6), 5, s);
+    D.glow(m1[0], m1[1], .06, c, .7);
+  });
+  def('habworks', 'b', HUE.habitats, 'steel', function (D) {
+    var c = HUE.habitats, s = STEEL; D.o = [.04, .55];
+    var bay = D.box(-.3, -.5, 0, .7, .55, .6, tone(s, -.05), { top: tone(c, -.1) });
+    D.quad(bay.L, .2, .1, .8, .9, '#1a232a');
+    D.quad(bay.L, 0, .6, 1, .8, c);
+    for (var k = 0; k < 3; k++) {
+      var x = -.1 + k * .25;
+      D.cyl(x, .35, 0, .08, .18, c, { cap: tone(c, -.2) });
+      D.box(x, .35, 0, .16, .12, .06, tone(s, -.1));
+    }
+    var g0 = D.iso(.5, -.3, 0), g1 = D.iso(.5, -.3, .7);
+    D.lattice(g0, g1, D.w(.02, .6), 5, s);
+    D.line([g1[0] - .3, g1[1], g1[0] + .3, g1[1]], D.w(.03, 1), HUE.amber);
+    if (D.lv >= 1) D.glint(bay.L(.5, .5)[0], bay.L(.5, .5)[1], .1, .03, .5, .4);
+  });
+  def('megafactory', 'b', HUE.gridpacks, 'green', function (D) {
+    var g = HUE.gridpacks, v = HUE.inverters, s = STEEL, w = '#eef1f3'; D.o = [.03, .58];
+    // a long white factory, an inverter wing with a lime band and long rows of cabinets on test
+    var hall = D.box(-1.0, -.8, 0, 1.6, .6, .44, w, { left: tone(s, .3), right: tone(s, .05), top: '#dfe4e7' }); D.quad(hall.L, 0, .7, 1, .84, g);
+    var wing = D.box(.6, -.65, 0, .35, .45, .32, tone(s, .1), { top: tone(s, -.2) }); D.quad(wing.L, .05, .6, .95, .8, v);
+    var cab = function (x, y) { var b = D.box(x, y, 0, .3, .16, .2, w, { right: tone(s, -.05), top: tone(s, .3) }); D.seg(b.L, .5, .1, .5, .9, D.w(.01, .5), rgba(DARK, .35)); };
+    var rows = D.lv >= 1 ? [[-.8, 0], [-.45, 0], [-.1, 0], [.25, 0], [-.8, .3], [-.45, .3], [-.1, .3], [.25, .3], [.6, .3]] : [[-.7, .05], [-.2, .05], [.3, .05], [-.45, .35], [.05, .35]];
+    rows.forEach(function (q) { cab(q[0], q[1]); }); D.glint(hall.L(.2, .3)[0], hall.L(.2, .3)[1], .14, .03, .52, .4);
+  });
   // ---------------- goods (front orthographic) ----------------
   def('g:energy', 'g', HUE.energy, 'amber', function (D) {
     var a = HUE.energy, p = D.P([.02, -.94, .5, -.94, .22, -.22, .62, -.22, -.22, .96, -.02, .1, -.46, .1]);
@@ -5952,6 +6561,91 @@ var IconKit = (function () {
     D.glint(-.28, -.58, .2, .07, -.3, .85);
   });
 
+  def('g:copper', 'g', HUE.copper, 'amber', function (D) {
+    var c = HUE.copper;
+    var plate = D.RR(-.75, -.85, 1.5, 1.7, .1);
+    D.emboss(plate, tone(c, -.2), { e: D.w(.02, .5) });
+    if (D.lv >= 1) D.edge(D.RR(-.72, -.82, 1.44, 1.64, .08), rgba('#ffffff', .1), D.w(.01, .5));
+    var coil = D.E(0, 0, .55, .4);
+    D.fill(coil, D.rad(0, 0, .6, [[0, tone(c, .3)], [1, tone(c, -.1)]]));
+    var rings = D.lv >= 2 ? 4 : 3;
+    for (var k = 1; k <= rings; k++) {
+      var s = 1 - k * .2;
+      var ring = D.E(0, 0, .55 * s, .4 * s);
+      D.edge(ring, tone(c, .4), D.w(.015, .5));
+    }
+    var hole = D.E(0, 0, .12, .09);
+    D.fill(hole, DARK);
+    if (D.lv >= 1) D.edge(hole, rgba(DARK, .8), D.w(.01, .5));
+    D.glint(-.2, -.2, .15, .05, -.5, .8);
+  });
+  def('g:inverters', 'g', HUE.inverters, 'green', function (D) {
+    var c = HUE.inverters;
+    for (var i = 0; i < 5; i++) {
+      var x = -0.4 + i * 0.2;
+      D.emboss(D.RR(x - 0.04, -0.85, 0.08, 0.2, 0.02), STEEL);
+    }
+    D.emboss(D.RR(-0.55, -0.65, 1.1, 1.1, 0.08), STEEL, { st: D.vgrad(-0.65, 0.45, tone(STEEL, .15), tone(STEEL, -.3)) });
+    D.fill(D.RR(-0.45, -0.55, 0.9, 0.9, 0.05), DARK);
+    D.curve(function(q){ q.moveTo(-0.4, 0); for(var i=0;i<=20;i++){ var t=i/20; q.lineTo(-0.4+t*0.8, Math.sin(t*Math.PI*2)*0.25); } }, D.w(0.03, 1), c);
+    D.fill(D.RR(-0.35, 0.55, 0.7, 0.12, 0.03), c);
+    D.fill(D.C(0, 0.75, 0.06), c);
+    D.glint(-0.2, -0.3, 0.15, 0.04, -0.5, 0.7);
+  });
+  def('g:accel', 'g', HUE.accel, 'violet', function (D) {
+    var c = HUE.accel;
+    D.emboss(D.RR(-.85, -.85, 1.7, 1.7, .06), tone(c, -.55), { st: D.vgrad(-.85, .85, tone(c, -.3), tone(c, -.7)) });
+    D.edge(D.RR(-.85, -.85, 1.7, 1.7, .06), HUE.gold, D.w(.03, .8));
+    D.emboss(D.RR(-.72, -.4, .2, .8, .03), tone(c, -.2));
+    D.emboss(D.RR(.52, -.4, .2, .8, .03), tone(c, -.2));
+    D.emboss(D.RR(-.3, -.3, .6, .6, .04), c, { e: D.w(.02, .5) });
+    if (D.lv >= 1) {
+      D.line([-.15, -.3, -.15, .3], D.w(.012, .5), rgba(tone(c, -.5), .7));
+      D.line([.15, -.3, .15, .3], D.w(.012, .5), rgba(tone(c, -.5), .7));
+      D.line([-.3, -.15, .3, -.15], D.w(.012, .5), rgba(tone(c, -.5), .7));
+      D.line([-.3, .15, .3, .15], D.w(.012, .5), rgba(tone(c, -.5), .7));
+    }
+    D.glint(-.12, -.18, .14, .04, -.5, .7);
+  });
+  def('g:rides', 'g', HUE.rides, 'cyan', function (D) {
+    var c = HUE.rides;
+    D.emboss(D.RR(-.55, -.15, 1.1, .55, .12), '#f4f6f8');
+    D.fill(D.RR(-.4, -.3, .8, .28, .08), DARK);
+    D.fill(D.C(-.3, .4, .14), DARK);
+    D.fill(D.C(.3, .4, .14), DARK);
+    D.fill(D.C(0, -.32, .08), c);
+    D.fill(D.P([0, -.55, .1, -.72, -.1, -.72]), c);
+    if (D.lv >= 1) {
+      D.edge(D.C(-.3, .4, .14), tone(STEEL, .1));
+      D.edge(D.C(.3, .4, .14), tone(STEEL, .1));
+      D.fill(D.C(0, -.72, .04), '#ffffff');
+    }
+    D.glint(-.2, -.1, .12, .04, -.5, .7);
+  });
+  def('g:charging', 'g', HUE.charging, 'green', function (D) {
+    var c = HUE.charging;
+    D.emboss(D.RR(-.35, -.85, .7, 1.6, .12), STEEL);
+    D.fill(D.RR(-.25, -.6, .5, .35, .04), DARK);
+    D.fill(D.P([-.05, -.55, .05, -.55, .02, -.42, .08, -.42, -.02, -.28, -.08, -.42, -.02, -.42]), c);
+    D.curve(function (q) { q.moveTo(.35, .1); q.lineTo(.55, .3); q.lineTo(.7, .55); }, D.w(.04, 1), tone(STEEL, -.3));
+    D.fill(D.RR(.62, .5, .16, .12, .03), tone(STEEL, -.2));
+    D.fill(D.RR(-.35, .45, .7, .12, .03), c);
+    if (D.lv >= 1) D.edge(D.RR(-.35, -.85, .7, 1.6, .12), rgba(DARK, .4), D.w(.015, .5));
+    D.glint(-.15, -.3, .1, .04, -.5, .7);
+  });
+  def('g:habitats', 'g', HUE.habitats, 'steel', function (D) {
+    var c = HUE.habitats;
+    D.emboss(D.RR(-.85, -.45, 1.7, .9, .3), c, { st: D.vgrad(-.45, .45, tone(c, .3), tone(c, -.3)) });
+    D.fill(D.RR(-.7, -.25, 1.4, .2, .05), tone(c, .5));
+    if (D.lv >= 1) {
+      var xs = [-.45, 0, .45];
+      for (var i = 0; i < 3; i++) D.line([xs[i], -.45, xs[i], .45], D.w(.02, .5), tone(c, -.4));
+    }
+    D.emboss(D.C(.55, 0, .12), tone(c, -.2), { e: D.w(.02, .5) });
+    var legs = [-.6, 0, .6];
+    for (var j = 0; j < 3; j++) D.emboss(D.RR(legs[j] - .05, .45, .1, .3, .02), tone(STEEL, -.2));
+    D.glint(-.3, -.2, .15, .04, -.5, .7);
+  });
   // ---------------- action and UI glyphs (embossed metal, no wear) ----------------
   function G(name, hue, ring, draw) { def(name, 'a', hue, ring, draw); }
   G('build', HUE.steel, 'steel', function (D) {
@@ -6278,7 +6972,12 @@ var TECH_ICON = { t_perov: 'solar', t_batt: 'battery', t_hyper: 'dc', t_gan: 'g:
   t_boring: 'portal', t_continuous: 'hub', t_hyperloop: 'speed',
   t_bci: 'clinic', t_approve: 'check', t_vision: 'g:implants', t_elective: 'regions',
   m_regaffairs: 'check', m_predict: 'info', m_procure: 'buy', m_chain: 'map', m_playbook: 'speed',
-  f_green: 'debt', f_credits: 'nw', f_tender: 'launch' };
+  f_green: 'debt', f_credits: 'nw', f_tender: 'launch',
+  // round 3: copper, power electronics, accelerators, charging, robotaxis, habitats
+  t_copper: 'coppermine', t_leach: 'g:copper', t_inverter: 'invplant', t_megapack: 'megafactory', t_sicwafer: 'g:inverters', t_bidir: 'g:gridpacks',
+  t_accel: 'accelfab', t_colossus: 'supercluster', t_hbm: 'g:accel', t_liquid: 'dc', t_charger: 'charger', t_robotaxi: 'robotaxi', t_v4charge: 'g:charging',
+  t_cybercab: 'g:vehicles', t_ridenet: 'g:rides', t_cobot: 'g:humanoids', t_habitat: 'habworks', t_isru: 'g:habitats', t_megacharger: 'hub', t_decoder: 'g:implants',
+  m_fleetops: 'settings', f_grants: 'contract' };
 // any technology without an entry: the first building it unlocks, else the research glyph
 if (typeof TECH !== 'undefined') TECH.forEach(function (t) { if (!TECH_ICON[t.id]) TECH_ICON[t.id] = (t.unlocks && t.unlocks[0]) || 'research'; });
 
@@ -6634,7 +7333,7 @@ function capTip(key) {
   if (k === 'repay') { var a2 = +p[1], P2 = CAP.repay(g, c, a2); return head('bonds', 'Repay ' + money(P2.a)) + ba('Cash', money(c.cash), money(c.cash - P2.a), 'down') + ba('Debt', money(c.debt), money(c.debt - P2.a), 'up') + ba('Interest / mo', money(P2.int0), money(P2.int1), 'up') + (P2.a < a2 - .5 ? '<div class="tk warn">Only ' + money(P2.a) + ' of cash is available.</div>' : ''); }
   if (k === 'buyback') { var amt = +p[1], Y = CAP.buyback(g, c, amt); return head('buyback', 'Buy back ' + money(amt), shareOf(amt, c.valuation) + ' of valuation.') + ba('Cash', money(c.cash), money(c.cash - amt), 'down') + ba('Your stake', pctTxt(c.stake), pctTxt(Y.stake), 'up') + ba('Valuation', money(c.valuation), money(Y.v1), 'down') + ba('Founder net worth', money(Y.nw0), money(Y.nw1), Y.nw1 >= Y.nw0 ? 'up' : 'down'); }
   if (k === 'leaseback') { var LB = CAP.leaseback(g, c); return head('lease', 'Sale-leaseback', 'Sell ' + LB.n + ' plants to a fund, rent them back at 11% a year.') + ba('Cash', money(c.cash), money(c.cash + LB.v), 'up') + ba('Rent / mo', money(c.lbCost || 0), money((c.lbCost || 0) + LB.rent), 'down') + L('Rent as share of revenue', shareOf(LB.rent, revMo(c))) + L('Valuation over time', '−' + money(LB.v * .9) + ' (' + shareOf(LB.v * .9, c.valuation) + ')', 'down'); }
-  if (k === 'keynote') { var K = CAP.keynote(g, c); return head('keynote', 'Keynote', K.n + ' thing' + (K.n === 1 ? '' : 's') + ' to unveil: ' + K.firsts + ' first' + (K.firsts === 1 ? '' : 's') + ', ' + Math.max(0, K.n - K.firsts) + ' from plants added in the last 6 months.') + ba('Cash', money(c.cash), money(c.cash - 50), 'down') + ba('Momentum', String(Math.round(c.momentum)), String(Math.round(c.momentum + K.gain)), 'up') + L('Valuation, as it settles', K.revBound ? '+' + money(K.dv) + ' (' + shareOf(K.dv, c.valuation) + ')' : 'no change', K.revBound ? 'up' : '') + L('Range this keynote', '+' + K.lo.toFixed(1) + ' to +' + K.hi.toFixed(1) + ' momentum') + L('Earlier keynotes', K.uses + ', each one worth less') + (K.revBound ? '' : '<div class="tk warn">Your valuation is set by your assets right now, so momentum does not move it.</div>'); }
+  if (k === 'keynote') { var K = CAP.keynote(g, c); return head('keynote', 'Keynote', K.n + ' thing' + (K.n === 1 ? '' : 's') + ' to unveil.') + ba('Cash', money(c.cash), money(c.cash - 50), 'down') + L('Then', 'you choose what to say') + L('Hype now', (g.hype(0) >= 0 ? '+' : '') + g.hype(0).toFixed(1) + '×'); }
   if (k === 'acq') { var i = +p[1], A = CAP.acq(g, c, i, p[2] === '1'), r = g.cos[i]; return head('acquire', 'Buy ' + esc(r.name), money(A.cost) + ': ' + shareOf(A.cost, c.valuation) + ' of your valuation, ' + (A.cost / revMo(c)).toFixed(0) + ' months of your revenue.') + (A.stock ? ba('Your stake', pctTxt(c.stake), pctTxt(A.stake), 'down') : ba('Cash', money(c.cash), money(c.cash - A.cost), c.cash < A.cost ? 'down' : '')) + ba('Revenue / mo', money(c.rev || 0), money((c.rev || 0) + A.rev), 'up') + ba('Debt', money(c.debt), money(c.debt + A.debt), A.debt > 0 ? 'down' : '') + (!A.ok ? '<div class="tk warn">Possible once you are worth 2.5× their valuation.</div>' : ''); }
   return '';
 }
@@ -6654,11 +7353,9 @@ function capitalSheet(g, c) {
   var K = CAP.keynote(g, c), ready = c.keynoteCD <= 0 && c.cash >= 50;
   h += '<div class="box kn"><div class="ct">' + ic('keynote', 32) + 'Keynote <small>' + (c.keynoteCD > 0 ? 'ready in ' + c.keynoteCD + ' mo' : 'ready') + '</small></div>' +
     '<div class="kcd"><div class="kcdb"><i style="width:' + ((6 - Math.max(0, c.keynoteCD)) / 6 * 100) + '%"></i></div><span>' + (c.keynoteCD > 0 ? c.keynoteCD + ' of 6 months to go' : 'Cooldown done') + '</span></div>' +
-    row('Momentum now', Math.round(c.momentum) + ', worth ' + (K.revBound ? money(K.momVal) + ' (' + shareOf(K.momVal, V) + ')' : 'nothing while assets set the price')) + row('Fades', 'about ' + K.fade.toFixed(1) + ' a month') +
-    row('Things to unveil', K.n + ' <small>(' + K.firsts + ' firsts, ' + Math.max(0, K.n - K.firsts) + ' from growth)</small>') + row('Projected gain', '+' + K.gain.toFixed(1) + ' momentum, ' + (K.revBound ? '+' + money(K.dv) + ' (' + shareOf(K.dv, V) + ')' : 'no valuation change'), K.revBound ? 'up' : '') +
-    row('Range', '+' + money(K.dvLo) + ' to +' + money(K.dvHi) + ' <small>(' + shareOf(K.dvLo, V) + ' to ' + shareOf(K.dvHi, V) + ')</small>') +
+    row('Hype now', (g.hype(0) >= 0 ? '+' : '') + g.hype(0).toFixed(1) + '× of revenue') + row('Things to unveil', K.n + ' <small>(' + K.firsts + ' firsts, ' + Math.max(0, K.n - K.firsts) + ' from growth)</small>') +
     '<div class="btns cbs">' + capBtn('keynote', '', ready ? 'Take the stage' : c.keynoteCD > 0 ? 'In ' + c.keynoteCD + ' mo' : 'Need $50M', '$50M, ' + shareOf(50, rv) + ' of a month of revenue', !ready, 'keynote') + '</div>' +
-    '<div class="cs">Firsts and megaprojects count, and so does growing the plant count by a tenth since the last keynote. Each keynote is worth less than the one before (' + K.uses + ' so far).</div></div>';
+    '<div class="cs">On stage you choose: promise the moon (judged in 18 months), show the work (worth more with more to unveil) or talk about the people.</div></div>';
   if (c.tech.f_reit) { var LB = CAP.leaseback(g, c); h += '<div class="box"><div class="ct">' + ic('lease', 32) + 'Sale-leaseback</div><div class="cs">Sell ' + LB.n + ' owned plants to an infrastructure fund and rent them back at 11% a year.</div><div class="btns cbs">' + capBtn('leaseback', '', 'Raise ' + money(LB.v), shareOf(LB.v, V) + ' of valuation, rent ' + money(LB.rent) + '/mo (' + shareOf(LB.rent, rv) + ' of revenue)', !LB.n, 'leaseback') + '</div>' + (c.lbCost ? '<div class="cs">Paying ' + money(c.lbCost) + '/mo in rent</div>' : '') + '</div>'; }
   if (c.tech.f_buyback) h += '<div class="box"><div class="ct">' + ic('buyback', 32) + 'Buy back shares <small>stake ' + pctTxt(c.stake) + '</small></div><div class="btns cbs">' + [['S', .01], ['M', .03], ['L', .05]].map(function (x) { var amt = Math.round(V * x[1]), Y = CAP.buyback(g, c, amt); return capBtn('buyback', amt, x[0] + ': ' + money(amt), (x[1] * 100) + '% of valuation, stake to ' + pctTxt(Y.stake), c.cash < amt, 'buyback:' + amt); }).join('') + '</div></div>';
   g.cos.forEach(function (r, i) { if (!i || !r.alive) return; var ok = g.canAcquire(0, i), cost = g.acquireCost(i); h += '<div class="box"><div class="ct" style="color:' + CO_COL[i] + '">' + bIc('hq', 32, i) + esc(r.name) + ' <small>valuation ' + money(r.valuation) + ', ' + shareOf(r.valuation, V) + ' of yours</small></div><div class="btns cbs">' + capBtn('acq', i + ':0', 'Buy for ' + money(cost), shareOf(cost, V) + ' of your valuation, ' + (cost / rv).toFixed(0) + ' mo of revenue', !ok || c.cash < cost, 'acq:' + i + ':0') + (c.tech.f_stock ? capBtn('acq', i + ':1', 'Pay in stock', 'stake to ' + pctTxt(c.stake * V / (V + cost)), !ok, 'acq:' + i + ':1') : '') + '</div>' + (!ok ? '<div class="cs">Possible at 2.5× their valuation</div>' : '') + '</div>'; });
@@ -6847,7 +7544,7 @@ var Feel = (function () {
 
   // ---------- glossary: short explanations, drawn from the actual rules ----------
   var GL = {
-    momentum: { t: 'Momentum', ic: 'mom', d: 'Hype, from 0 to 100. Launches, keynotes, first plants and beaten quarters raise it; protests, walkouts and missed quarters cut it. The same trick works a little less each time. Each point adds 0.09× to your revenue multiple, and below 50 it raises your borrowing rate.' },
+    momentum: { t: 'Hype', ic: 'mom', d: 'The part of your valuation multiple that your founder, traits and recent decisions earn. Promises, gifts and hard choices move it, and it fades as they age. See it on the People screen (P).' },
     friction: { t: 'Friction', ic: 'protest', d: 'Resistance around a town. Every protest adds to it. Construction near that town runs slower while it lasts (up to almost three times slower). It fades by 5 points a month, faster for each Public Partnership.' },
     overhead: { t: 'HQ overhead', ic: 'operator', d: 'Past 30 sites run straight from headquarters, each extra site adds 1.4% to plant upkeep and some to wages, up to 150%. Sites inside a division do not count. The Executive Dashboard halves it.' },
     hubcap: { t: 'Hub capacity', ic: 'hub', d: 'How many goods a hub can move a month. Freight is cheapest at 60-85% load. Above 100%, the roads around it take the excess at road rates (up to a quarter of its capacity), and the rest is held back. Plants in range of two hubs use both. The land sets how big a hub can grow. Autonomous Freight gives 1.6× capacity.' },
@@ -6858,20 +7555,24 @@ var Feel = (function () {
     tolls: { t: 'Tolls', ic: 'contract', d: 'Goods take the cheapest route. Across a rival\'s network you pay that rival a toll for every hex on top of freight; when theirs cross yours, they pay you.' },
     staffing: { t: 'Staffing', ic: 'g:humanoids', d: 'Humanoids you keep back (Staff own plants, in thousands) take jobs in your own plants, in production order, so you stop paying those wages. Dexterous Hands doubles the work each one does.' },
     dividend: { t: 'Abundance Dividend', ic: 'dividend', d: 'A monthly payment to every town where your humanoids work, a wage-equivalent per humanoid at each level. It lifts household spending and sentiment there, and it costs you every month.' },
-    keynote: { t: 'Keynote', ic: 'keynote', d: 'Unveil what is new: first-of-a-kind plants, megaprojects and recent growth. More to show means more Momentum. Costs $50M, then six months before the next one.' },
+    keynote: { t: 'Keynote', ic: 'keynote', d: 'Take the stage and choose what to say: promise the moon (big hype now, judged in 18 months), show the work (more for more firsts), or talk about the people (towns warm to you). Costs $50M, then six months before the next one.' },
     runway: { t: 'Runway', ic: 'cash', d: 'Months until cash runs out at last month\'s loss. Three months below zero and the board forces an emergency round that dilutes your stake.' },
     prosperity: { t: 'Prosperity Index', ic: 'regions', d: 'Jobs held by people, plus the work of humanoids weighted 1.7×, against the town\'s workforce. 100 means everyone who wants work has it.' },
     stake: { t: 'Stake', ic: 'stake', d: 'Your share of the company. Founder net worth is valuation times stake. Every round sells some of it; below 50% the board can act against you.' },
     loop: { t: 'Loop tunnels', ic: 'portal', d: 'Loop Portals need Tunnel Boring and 1 steel a month. Once two or more run, every hub within 4 hexes of a portal is Loop-linked: freight leaving it goes part of the way underground, and plants there count as one hop from HQ. That share is the tunnel cover: 55% with two portals, 6 points more for each extra one (at most 85%), less the cost of running the tunnel, which Continuous Boring and the Vacuum Loop cut. With the Vacuum Loop a portal within 2 hexes of a town sells fares.' },
     regcap: { t: 'Regulated cap', ic: 'clinic', d: 'Neural implants may only be sold up to a monthly cap: 0.6 during trials, 4 once Medical Approval lands, then 12% more each year. Vision Restoration and Regulatory Affairs each raise it 1.5×, Elective Implants 3×. Clinics slow down to about six weeks of the cap, and implants are never sold on supply contracts. Households only buy them once someone has Elective Implants.' },
-    offworld: { t: 'Off-world cargo', ic: 'mars', d: 'With Orbital Refilling every launch adds 6 units of cargo room, banked up to 24. The market then sells humanoids, steel, gridpacks, solar roofs, vehicles, drive units, terminals and devices to orbital stations at half the off-world premium, or to Mars at the full premium (1.6× to 2.4×) once the Mars Base is up. Units sold to Mars count toward the 150 the Mars project needs.' },
-    orbital: { t: 'Orbital income', ic: 'launch', d: 'Each launch adds 1 to your constellation and carries up to 4 satellites from stock, 3 each. The constellation earns every month, close to linearly while small and levelling off as the sky fills; Orbital Network doubles it and Laser Links adds a quarter. Satellite terminals only sell once satellites are up.' }
+    offworld: { t: 'Off-world cargo', ic: 'mars', d: 'With Orbital Refilling every launch adds 6 units of cargo room, banked up to 24. The market then sells humanoids, steel, gridpacks, solar roofs, vehicles, drive units, terminals, devices and habitat modules to orbital stations at half the off-world premium, or to Mars at the full premium (1.6× to 2.4×) once the Mars Base is up. Units sold to Mars count toward the 150 the Mars project needs.' },
+    orbital: { t: 'Orbital income', ic: 'launch', d: 'Each launch adds 1 to your constellation and carries up to 4 satellites from stock, 3 each. The constellation earns every month, close to linearly while small and levelling off as the sky fills; Orbital Network doubles it and Laser Links adds a quarter. Satellite terminals only sell once satellites are up.' },
+    evcharge: { t: 'EV charging demand', ic: 'charger', d: 'Supercharger Stations sell EV charging to nearby towns and to the world. Demand follows the vehicles every company makes: half the base with none, rising to three times with 20 a month or more.' },
+    robotaxi: { t: 'Robotaxi rides', ic: 'robotaxi', d: 'A Robotaxi Depot within 3 hexes of a town turns vehicles, AI accelerators and a little AI model time into rides. Rides are a local service: carrying them is dear, so a depot sells mostly to its own town.' },
+    habitat: { t: 'Habitat modules', ic: 'habworks', d: 'Habitat Works turn steel, gridpacks and inverters into pressurised modules. Few buyers on Earth; with Orbital Refilling they go off-world at 1.8× the world price, 2.6× once the Mars Base stands, and count toward the Mars cargo.' }
   };
   var TERMS = [
     [/\bmomentum\b/i, 'momentum'], [/\bfriction\b/i, 'friction'], [/\bHQ overhead\b|\brunning every site from headquarters\b/i, 'overhead'],
     [/\blink capacity\b|\bcorridors?\b/i, 'linkcap'], [/\bsweet spot\b/i, 'sweet'], [/\bland limit\b/i, 'landlim'], [/\bhub capacity\b|\bcapacity\b/i, 'hubcap'], [/\bcontested\b/i, 'contested'], [/\btolls?\b/i, 'tolls'], [/\bstaffing\b|\bstaff own plants\b|\bstaff pool\b/i, 'staffing'],
     [/\b(?:abundance )?dividend\b/i, 'dividend'], [/\bkeynotes?\b/i, 'keynote'], [/\brunway\b/i, 'runway'], [/\bprosperity index\b/i, 'prosperity'], [/\byour stake\b/i, 'stake'],
-    [/\btunnel cover\b|\bLoop network\b|\bLoop-linked\b|\bon the Loop\b/i, 'loop'], [/\bregulated cap\b|\bsales cap\b|\bregulated\b/i, 'regcap'], [/\boff-world\b|\bcargo room\b|\bMars cargo\b/i, 'offworld'], [/\borbital income\b|\bconstellation\b/i, 'orbital']
+    [/\btunnel cover\b|\bLoop network\b|\bLoop-linked\b|\bon the Loop\b/i, 'loop'], [/\bregulated cap\b|\bsales cap\b|\bregulated\b/i, 'regcap'], [/\boff-world\b|\bcargo room\b|\bMars cargo\b/i, 'offworld'], [/\borbital income\b|\bconstellation\b/i, 'orbital'],
+    [/\bEV charging demand\b|\bcharging demand\b/i, 'evcharge'], [/\brobotaxi rides?\b|\brobotaxis?\b/i, 'robotaxi'], [/\bhabitat modules?\b/i, 'habitat']
   ];
   var NAMES = null;
   function names() {
@@ -7104,7 +7805,7 @@ var Story = (function () {
     if (!ours()) return; var g = S.g, c = g.cos[0];
     switch (e.type) {
       case 'protest': case 'strike': case 'sabotage':
-        if (e.co !== 0 || e.hidden) return;
+        if (e.co !== 0 || e.hidden || c.founder) return;
         var tw = g.towns[e.town], b = e.b != null ? g.buildings[e.b] : null;
         if (e.type === 'strike' && !S.seen.strike) { S.seen['town:' + e.town] = 1; cand('strike', 4, function () { return card('strike', { tw: tw, b: b }); }); }
         else if (e.type === 'sabotage' && !S.seen.sabotage) { S.seen['town:' + e.town] = 1; cand('sabotage', 5, function () { return card('sabotage', { tw: tw, b: b }); }); }
@@ -7112,7 +7813,7 @@ var Story = (function () {
         break;
       case 'rescue': cand('rescue:' + g.month, 6, function () { return card('rescue', { amt: e.amt }); }); break;
       case 'launch': if (e.co === 0 && c.launches === 1) cand('launch1', 3, function () { return card('launch', { b: g.buildings[e.b] }); }); break;
-      case 'built': var bb = g.buildings[e.b]; if (e.co === 0 && bb && B[bb.type].mega) cand('mega:' + bb.type, 4, function () { return card('mega', { b: bb }); }); break;
+      case 'built': var bb = g.buildings[e.b]; if (e.co === 0 && bb && B[bb.type].mega && !c.founder) cand('mega:' + bb.type, 4, function () { return card('mega', { b: bb }); }); break;
       case 'month':
         if ((c.msHit || 0) > S.ms) { var hit = c.msHit; S.ms = hit; cand('ms:' + hit, 2, function () { return card('milestone', { v: [10e3, 25e3, 50e3, 100e3, 250e3, 500e3, 1e6, 2e6, 5e6][hit - 1] }); }); }
         var nw = g.cos.map(function (q) { return q.alive ? g.netWorth(q.id) : 0; });
@@ -7148,7 +7849,7 @@ var Story = (function () {
         o.lines = ['A crowd gathered outside your ' + nm(d.b) + ' near ' + tw.name + ' this morning. Your communications team has logged it as community engagement.', 'Friction there now slows every crew you send. It fades on its own, faster with Public Partnerships.'];
         o.resp = [{ t: 'Show ' + tw.name, ic: 'protest', f: function () { setMapMode('unrest'); focusTile(tw.tile, true); } }, ok]; break;
       case 'strike': o.tone = 'urgent'; o.kicker = 'Walkout'; o.title = 'Walkout at ' + d.tw.name + ' ' + nm(d.b); o.art.bt = d.b ? d.b.type : 'fab';
-        o.lines = ['The ' + nm(d.b) + ' near ' + d.tw.name + ' is offline for two months. The workers\' statement mentions humanoids four times and your last keynote once.', 'Momentum takes the hit now; Friction in ' + d.tw.name + ' stays up for a while.'];
+        o.lines = ['The ' + nm(d.b) + ' near ' + d.tw.name + ' is offline for two months. The workers\' statement mentions humanoids four times and your last keynote once.', 'Friction in ' + d.tw.name + ' stays up for a while.'];
         o.resp = [d.b ? { t: 'Show the plant', ic: 'build', f: function () { focusTile(d.b.tile, true); } } : null, { t: 'Unrest map', ic: 'protest', f: function () { setMapMode('unrest'); } }, ok].filter(Boolean); break;
       case 'sabotage': o.tone = 'urgent'; o.kicker = 'Site destroyed'; o.title = nm(d.b) + ' destroyed near ' + d.tw.name; o.art.bt = d.b ? d.b.type : 'mine';
         o.lines = ['Investigators found no suspects and a great deal of local agreement.', c.tech.m_crews ? 'The ruin stays on the map. Maintenance Crews rebuild it if Rebuild is on in Company.' : 'The ruin stays on the map. Rebuilding it costs the full price; Maintenance Crews can do it for you.'];
@@ -7166,10 +7867,10 @@ var Story = (function () {
         o.lines = ['Your net worth passed ' + money(d.v) + '. A magazine has asked to photograph you looking thoughtfully out of a window.', 'Valuation ' + money(c.valuation) + ' times your stake of ' + Math.round(c.stake * 1000) / 10 + '%. Momentum is ' + Math.round(c.momentum) + '.'];
         o.resp = [{ t: 'Finance (C)', ic: 'stats', f: function () { openSheet('capital', 'valuation'); } }, ok]; break;
       case 'launch': o.tone = 'good'; o.kicker = 'First launch'; o.title = 'First launch from ' + c.name + ' Complex';
-        o.lines = ['The rocket cleared the tower on schedule. The livestream peak was a number your team rounded up.', 'Every launch builds Momentum, and the count makes the news again every sixth one.'];
+        o.lines = ['The rocket cleared the tower on schedule. The livestream peak was a number your team rounded up.', 'The count makes the news again every sixth launch.'];
         o.resp = [d.b ? { t: 'Show the Complex', ic: 'launch', f: function () { focusTile(d.b.tile, true); } } : null, ok].filter(Boolean); break;
       case 'mega': o.tone = 'good'; o.kicker = 'Megaproject'; o.title = B[d.b.type].name + ' opens'; o.art.bt = d.b.type;
-        o.lines = ['The ribbon was cut by a humanoid, which the press found either moving or ominous depending on the outlet.', 'Momentum jumps, and it counts twice toward your next keynote.'];
+        o.lines = ['The ribbon was cut by a humanoid, which the press found either moving or ominous depending on the outlet.', 'It counts twice toward your next keynote.'];
         o.resp = [{ t: 'Show it', ic: d.b.type, f: function () { focusTile(d.b.tile, true); } }, ok]; break;
       case 'rescue': o.tone = 'urgent'; o.kicker = 'The board'; o.title = 'The board forces an emergency round';
         o.lines = ['Three months below zero. The board raised ' + money(d.amt || 0) + ' on your behalf; your stake is now ' + Math.round(c.stake * 1000) / 10 + '%.', 'They would like you to know it was a collaborative decision.'];
@@ -7191,7 +7892,7 @@ var Story = (function () {
     hideHover(); Feel.closeTips(); closeOverlays();
     S.wasRunning = !App.paused; App.paused = true; updateSpeed();
     el.className = 't-' + cd.tone;
-    el.innerHTML = '<div class="evback"></div><div class="evwin" role="dialog" aria-modal="true" aria-labelledby="evtT"><div class="evhead"><span class="evk">' + esc(cd.kicker) + '</span><span class="evd">' + esc(cd.when) + '</span></div><div class="evart"><canvas id="evcv"></canvas></div><h2 id="evtT">' + esc(cd.title) + '</h2><div class="evtxt">' + cd.lines.map(function (l) { return '<p>' + esc(l) + '</p>'; }).join('') + '</div><div class="evbtns">' + cd.resp.map(function (r, i) { return '<button class="evr' + (i === 0 ? ' first' : '') + (r.f ? '' : ' ack') + '" data-r="' + i + '"><kbd>' + (i + 1) + '</kbd>' + (r.ic ? glyph(r.ic, 'b') : '') + '<span>' + esc(r.t) + '</span></button>'; }).join('') + '</div></div>';
+    el.innerHTML = '<div class="evback"></div><div class="evwin" role="dialog" aria-modal="true" aria-labelledby="evtT"><div class="evhead"><span class="evk">' + esc(cd.kicker) + '</span><span class="evd">' + esc(cd.when) + '</span></div><div class="evart"><canvas id="evcv"></canvas></div><h2 id="evtT">' + esc(cd.title) + '</h2><div class="evtxt">' + cd.lines.map(function (l) { return '<p>' + esc(l) + '</p>'; }).join('') + '</div><div class="evbtns">' + cd.resp.map(function (r, i) { return '<button class="evr' + (i === 0 ? ' first' : '') + (r.f ? '' : ' ack') + '" data-r="' + i + '"><kbd>' + (i + 1) + '</kbd>' + (r.ic ? glyph(r.ic, 'b') : '') + '<span>' + esc(r.t) + (r.s ? '<small class="evs">' + esc(r.s) + '</small>' : '') + '</span></button>'; }).join('') + '</div></div>';
     var cv = $('#evcv'), W = Math.min(560, window.innerWidth - 120), H = Math.round(W * .38), x = Art.setup(cv, W, H);
     try { (SCENES[cd.kind] || SCENES.milestone)(x, W, H, cd.art); } catch (e) { console.warn(e); }
     Feel.decorate(el.querySelector('.evtxt'));
@@ -7199,6 +7900,8 @@ var Story = (function () {
     Snd.play('event'); Snd.play(cd.tone === 'urgent' ? 'urgent' : cd.tone === 'warn' ? 'warn' : 'good');
     var f = el.querySelector('.evr'); if (f) f.focus({ preventScroll: true });
   }
+  // a decision (people.js): shown at once, one at a time; the choice is the response
+  function decide(cd) { if (S.open) return; show(cd); }
   function respond(i) { var cd = S.open; if (!cd) return; var r = cd.resp[i]; close(); if (r && r.f) r.f(); }
   function close(silent) {
     var el = $('#evt'); if (el) { el.className = 'hidden'; el.innerHTML = ''; }
@@ -7210,7 +7913,7 @@ var Story = (function () {
     if (!S.open) return false; var k = e.key;
     if (k === 'Escape') { e.preventDefault(); respond(S.open.resp.length - 1); }
     else if (k === 'Enter') { e.preventDefault(); var a = document.activeElement; if (a && a.classList && a.classList.contains('evr')) respond(+a.dataset.r); else respond(0); }
-    else if (/^[1-3]$/.test(k) && +k <= S.open.resp.length) respond(+k - 1);
+    else if (/^[1-4]$/.test(k) && +k <= S.open.resp.length) respond(+k - 1);
     else if (k === 'Tab') return true;
     else e.preventDefault();
     return true;
@@ -7338,7 +8041,7 @@ var Story = (function () {
   var TIPS = [
     'Hubs carry everything near them. Upgrade one before its ring fills, or its plants slow down.',
     'Raw goods get cheaper as supply grows. Chips, batteries and devices hold their value longer.',
-    'A keynote with more to unveil moves Momentum further. Save your firsts for one.',
+    'On stage you choose: promise the moon, show the work, or talk about the people. Promises come due.',
     'Every round sells part of your stake. Below 50% the board can act against you.',
     'Towns that lose work protest. Friction slows every crew near them.',
     'Press F7 for your advisors. Each reads the month\'s numbers and points at one thing.',
@@ -7372,7 +8075,7 @@ var Story = (function () {
     h += '<div class="ebody"><div class="ecol">';
     h += '<div class="endnw">' + money(mine) + '</div><div class="sub">Founder net worth, the score. Peak ' + money(r.peak) + '</div>';
     h += '<table class="esc"><tbody>' + R('Valuation', money(c.valuation)) + R('Your stake', '× ' + Math.round(c.stake * 1000) / 10 + '%') + R('Founder net worth', money(g.netWorth(0)), 'tot') +
-      R('Revenue run-rate', money((c.revEma || 0) * 12) + '/yr', 'sp') + R('Investors\' multiple', mult.toFixed(1) + '×') + R('From momentum', '+' + (vp.mom || 0).toFixed(1) + '×', 'dim') + R('From growth', '+' + (vp.growth || 0).toFixed(1) + '×', 'dim') + (c.debt > 0 ? R('Debt', '−' + money(c.debt), 'neg') : '') + '</tbody></table>';
+      R('Revenue run-rate', money((c.revEma || 0) * 12) + '/yr', 'sp') + R('Investors\' multiple', mult.toFixed(1) + '×') + R('From hype', (vp.mom >= 0 ? '+' : '') + (vp.mom || 0).toFixed(1) + '×', 'dim') + R('From growth', '+' + (vp.growth || 0).toFixed(1) + '×', 'dim') + (c.debt > 0 ? R('Debt', '−' + money(c.debt), 'neg') : '') + '</tbody></table>';
     h += '<div class="elg">' + [[c.launches, 'Launches'], [c.acquired.length, 'Acquisitions'], [Object.keys(c.tech).length, 'Research'], [Math.round(prosp), 'Prosperity'], [freed > 5e7 ? (freed / 1e9).toFixed(1) + 'B' : '0', 'Hours freed / yr'], [Math.round(r.wage * 100) + '%', 'Earning a wage']].map(function (x) { return '<div><b>' + x[0] + '</b><span>' + x[1] + '</span></div>'; }).join('') + '</div>';
     h += '</div><div class="ecol eg"><div class="egh"><span>Founder net worth, ' + START_YEAR + ' to ' + g.date().y + '</span><div class="egl">' + g.cos.map(function (q) { return '<span><i style="background:' + CO_COL[q.id] + '"></i>' + esc(q.name) + ' <b>' + (q.alive ? money(g.netWorth(q.id)) : 'acquired') + '</b></span>'; }).join('') + '</div></div><canvas id="hgraph"></canvas><div class="egf">Log scale. Diamonds mark the moments that moved your number.</div></div></div>';
     return h;
@@ -7430,7 +8133,7 @@ var Story = (function () {
   }
 
   return { reset: reset, tick: tick, observe: observe, flush: flush, acquired: acquired, key: key, force: force, close: close, isOpen: function () { return !!S.open; }, state: S,
-    toggleAdvisors: toggleAdvisors, renderAdvisors: renderAdvisors, advOpen: advOpen, counsel: counsel, portrait: portrait,
+    decide: decide, toggleAdvisors: toggleAdvisors, renderAdvisors: renderAdvisors, advOpen: advOpen, counsel: counsel, portrait: portrait,
     titleTips: titleTips, soundRow: soundRow, bindSound: bindSound, syncSound: syncSound, endHTML: endHTML, histograph: histograph, endEvents: endEvents };
 })();
 
@@ -7505,7 +8208,7 @@ function init() {
 }
 function resetUI() { Cheats.sync(); App.sel = -1; App.tool = null; App.board = false; App.view = null; App.buildFocus = false; App.closeDiv = -1; if ($('#viewChip')) $('#viewChip').classList.add('hidden'); App.newDiv = null; App.reop = null; App.techSel = null; App.overSheet = false; $('#inspector').classList.add('hidden'); $('#inspector').dataset.h = ''; ['#menu', '#help', '#tip', '#reportBox', '#advisors'].forEach(function (q) { $(q).classList.add('hidden'); }); if (App.cfm) confirmClose(false); hideHover(); Feel.closeTips(); closeSheet(); closeBuild(); App.buildCat = 'all'; App.showLocked = false; App.buildView = 'build'; }
 function newGame(seed, name, attract) {
-  App.g = new Game({ seed: seed, name: name, difficulty: SAVE.diff || 3 });
+  App.g = new Game({ seed: seed, name: name, difficulty: SAVE.diff || 3, founder: attract ? null : SAVE.founder });
   App.R._fitted = false; App.R.bind(App.g); App.R.resize();
   resetUI(); App.nwShown = App.g.netWorth(0); App.attract = !!attract; App.endShown = false;
   if (!attract) { Cheats.snapReset(); Cheats.snap(); Story.reset(App.g); App.mode = 'play'; App.paused = false; App.speed = 1; buildPalette(); updateSpeed(); $('#ticker').innerHTML = ''; closeSheet(); }
@@ -7532,7 +8235,7 @@ function handleEvents() {
       case 'headline': if (e.text && (e.co === 0 || Math.random() < .4)) ticker(e.text, e.co, e.tone); if (e.co === 0 && e.tone > 0 && e.text) momentPop(e.text); break;
       case 'built': R.ring(g.buildings[e.b].tile, CO_COL[e.co]); if (e.co === 0) { tipFor(g.buildings[e.b].type); if (g.buildings[e.b].over > 0) tip('far'); } break;
       case 'launch': R.launchFx(g.buildings[e.b]); break;
-      case 'techDone': if (e.co === 0) { toast(TECHS[e.id].name + ' paid off', 'good'); buildPalette(); tipFor(e.id); } break;
+      case 'techDone': if (e.co === 0) { toast(TECHS[e.id].name + ' paid off', 'good'); buildPalette(); tipFor(e.id); if (e.id === 'm_dividend') toast('Abundance Dividend is on at level 1: change it on the Workforce screen', 'good'); } break;
       case 'sabotage': if (!e.hidden) R.burst(g.towns[e.town].tile, '#ff5544', 30); break;
       case 'year': if (App.mode === 'play') { banner(String(e.y)); saveGame(true); Cheats.snap(); } break;
       case 'upgraded': if (e.co === 0) R.ring(g.buildings[e.b].tile, '#ffd27a'); break;
@@ -7574,8 +8277,8 @@ function counterTip(k) {
       return head('Your stake', 'Below 50% the board can act against you.') + L('Your stake worth', money(g.netWorth(0))) + L('Investors hold', (Math.round(inv * 1000) / 10) + '%') + L('Investors\' shares', money(c.valuation * inv)) + L('Next round', c.raiseCD > 0 ? c.raiseCD + ' mo' : 'open now');
     case 'energy': var gen = Math.round(c.energyGen || 0), use = Math.round(c.energyUse || 0);
       return head('Energy', 'Generated against used, per month.') + L('Generated', String(gen)) + L('Used by plants', String(use)) + L('Spare', sgn(gen - use, String), cls(gen - use)) + L('Bought from grid', c.energyBought > 0 ? Math.round(c.energyBought) + ' for ' + money(c.energyBought * g.mkt.energy.p * 1.3) + '/mo' : 'none', c.energyBought > 0 ? 'down' : '');
-    case 'mom': var m1 = H.mom.length >= 2 ? H.mom[H.mom.length - 2] : c.momentum;
-      return head('Momentum', 'Hype from launches, keynotes and beats.') + L('Momentum', Math.round(c.momentum) + ' of 100') + L('Change last month', sgn(Math.round(c.momentum - m1), String), cls(c.momentum - m1)) + L('Borrowing rate', (g.rate(0) * 100).toFixed(1) + '%') + L('Keynote', c.keynoteCD > 0 ? 'in ' + c.keynoteCD + ' mo' : 'ready');
+    case 'mom': var fo = c.founder;
+      return head('Hype', 'The part of your valuation multiple your founder, traits and recent decisions earn. Open with ' + screenKey('people') + '.') + L('Hype', (g.hype(0) >= 0 ? '+' : '') + g.hype(0).toFixed(1) + '×') + L('Founder', fo ? fo.name : 'none') + L('Traits', String((c.traits || []).length)) + L('Waiting for you', String((c.pending || []).length)) + L('Borrowing rate', (g.rate(0) * 100).toFixed(1) + '%');
     case 'hum': var lsd = g.towns.reduce(function (a, t) { return a + (t.robots[0] || 0); }, 0), Hh = g.hist.goods.humanoids;
       return head('Humanoids', 'Thousands. Levers on Workforce (' + screenKey('workforce') + ').') + L('In stock', num(Math.floor(c.inv.humanoids || 0)) + 'k') + L('Leased to towns', num(lsd) + 'k') + L('On staff', (c.staff || 0) + 'k') + L('Made last month', num(Hh && Hh.made.length ? Hh.made[Hh.made.length - 1] : 0) + 'k', 'up') + L('Sold last month', num(c.sold.humanoids || 0) + 'k');
     case 'res': var rn = Object.keys(c.techProg);
@@ -7654,7 +8357,7 @@ function setTxt(s, v) { var el = $(s); if (el && el.textContent !== v) el.textCo
 function palTip(t) {
   var g = App.g, d = B[t], lock = !g.unlocked(0, t), L = function (a, b, cls) { return '<div class="tl"><span>' + a + '</span><b class="' + (cls || '') + '">' + b + '</b></div>'; };
   var gl = function (m) { return Object.keys(m).map(function (q) { return '<span class="gq">' + gIc(q) + num(m[q]) + '</span>'; }).join(' '); };
-  var h = '<div class="th">' + ic(t, 32) + '<span>' + d.name + '</span></div>';
+  var h = '<div class="th">' + ic(t, 32) + '<span>' + g.bName(0, t) + '</span></div>' + (g.isUniq(0, t) ? '<div class="ts">Your founder\'s unique building: ' + FOUNDER[g.cos[0].founder.id].uniq.text + '</div>' : '');
   if (lock) return h + '<div class="ts">Locked. Research ' + TECHS[d.tech].name + ' first.</div>' + L('Cost', money(d.cost)) + '<div class="tk">Click to open Research <kbd>T</kbd></div>';
   h += L('Cost', money(d.cost), g.cos[0].cash < d.cost ? 'down' : '') + L('Build time', d.months + ' mo');
   if (d.out) h += L('Makes / mo', gl(d.out)); if (d.inp) h += L('Uses / mo', gl(d.inp));
@@ -7693,6 +8396,9 @@ function inboxItems() {
   (c.offers || []).forEach(function (o) { out.push({ sev: 1, ic: 'contract', text: o.buyer + ' offers ' + money(o.price) + ' for ' + o.qty + ' ' + GNAME[o.good].toLowerCase() + '/mo', go: function () { openSheet('stats', 'contracts'); } }); });
   (c.contracts || []).forEach(function (x) { if (!x.done && x.missed > x.qty * .5 && g.month - x.start < 3 + x.months) { out.push({ sev: 2, ic: 'contract', text: 'Missing deliveries to ' + x.buyer, go: function () { App.focusGood = x.good; openSheet('stats', 'goods'); } }); } });
   Object.keys(c.short || {}).forEach(function (gd) { out.push({ sev: 2, ic: 'g:' + gd, text: 'The market can\'t sell you enough ' + lcName(GNAME[gd]) + '. Make more yourself', go: function () { App.focusGood = gd; App._goodPicked = true; openSheet('stats', 'goods'); } }); });
+  var hold = 0, hg = null, hv = 0;
+  GOODS.forEach(function (gd) { if (gd === 'energy') return; var v = Math.max(0, c.inv[gd] || 0) * g.mkt[gd].p * .004; hold += v; if (v > hv) { hv = v; hg = gd; } });
+  if (hg && c.profit > 0 && hold > c.profit * .02) { var hp = c.pol[hg], why = !hp.sell ? 'selling is off' : hp.cap ? 'the sell cap is ' + hp.cap + '/mo' : hp.reserve > 0 ? 'you keep ' + hp.reserve + ' mo for own plants' : 'nobody is buying'; out.push({ sev: 1, ic: 'g:' + hg, text: 'Unsold stock costs ' + money(hold) + '/mo to hold, most of it ' + lcName(GNAME[hg]) + ': ' + why, go: function () { App.focusGood = hg; App._goodPicked = true; openSheet('stats', 'goods'); } }); }
   if ((c.coord || 0) > .05) out.push({ sev: 1, ic: 'operator', text: 'Running every site from headquarters adds ' + Math.round(c.coord * 100) + '% to upkeep', go: function () { openSheet('company'); } });
   if (c.keynoteCD <= 0 && c.newSince >= 2) out.push({ sev: 1, ic: 'keynote', text: c.newSince + ' new things to unveil at a keynote', go: function () { openSheet('capital'); } });
   return out.sort(function (a, b) { return b.sev - a.sev; });
@@ -7735,7 +8441,7 @@ function townPanel(tw) {
 }
 function buildingPanel(b) {
   var g = App.g, d = B[b.type], c = g.cos[b.co], mine = b.co === 0;
-  var h = '<h3>' + bIc(b.type, 45, b.co) + '<span>' + d.name + (b.lvl > 1 ? ' <small>L' + b.lvl + '</small>' : '') + '</span></h3><div class="sub">' + (mine ? 'Yours' : '<span style="color:' + CO_COL[b.co] + '">' + esc(c.name) + '</span>') + '</div><div class="site">Formerly ' + esc(b.siteOf) + '</div>';
+  var h = '<h3>' + bIc(b.type, 45, b.co) + '<span>' + g.bName(b.co, b.type) + (b.lvl > 1 ? ' <small>L' + b.lvl + '</small>' : '') + '</span></h3><div class="sub">' + (mine ? 'Yours' : '<span style="color:' + CO_COL[b.co] + '">' + esc(c.name) + '</span>') + '</div><div class="site">Formerly ' + esc(b.siteOf) + '</div>';
   if (b.prog < 1) h += row('Construction', Math.round(b.prog * 100) + '%');
   else if (!b.connected) h += '<div class="note bad">Cut off. A Freight Hub <kbd>H</kbd> on a green tile reconnects it.</div>';
   else if (b.strike > 0 && !(mine && c.tech.m_clarity)) h += '<div class="note bad">Walkout: offline ' + b.strike + ' mo</div>';
@@ -7745,6 +8451,7 @@ function buildingPanel(b) {
     if (d.inp || d.out) h += row('Running', Math.round((b.eff || 0) * 100) + '%', (b.eff || 0) < .9 ? 'down' : 'up');
     if (mine && (d.inp || d.out)) h += shipRows(g, b);
     if (b.capEff < .99 && (c.energyRatio || 1) < 1) h += '<div class="note">Throttled by power</div>';
+    if (B[b.type].research && d.inp && d.inp.compute) h += row('Compute received', num(d.inp.compute * b.lvl * (b.eff || 0)) + ' of ' + num(d.inp.compute * b.lvl) + '/mo', (b.eff || 0) >= .9 ? 'up' : 'down');
     if (B[b.type].research) h += row('Research speed', '+' + Math.round(B[b.type].research * b.lvl * (b.eff || 0) * 100) + '%', (b.eff || 0) > 0 ? 'up' : 'down');
     else h += row('Profit / mo', money(b.profit || 0), (b.profit || 0) >= 0 ? 'up' : 'down');
     if (b.over > 0) h += row('Beyond hub range', b.over + ' hex, transport +' + Math.round(b.over * 5) + '%');
@@ -7938,6 +8645,7 @@ function act(a, arg) {
   if (CONFIRM_DEALS && (a === 'raise' || a === 'acq') && !act._ok) { askDeal(a, arg); return; }
   var now = performance.now(); if (COMMIT[a] && !act._ok) { var lc = App._lastCommit || { t: 0, x: -99, y: -99 }; if (now - lc.t < 450 && Math.abs(App.mouse[0] - lc.x) < 8 && Math.abs(App.mouse[1] - lc.y) < 8) return; App._lastCommit = { t: now, x: App.mouse[0], y: App.mouse[1] }; }
   var g = App.g, c = g.cos[0], p;
+  if (typeof peopleAct === 'function' && peopleAct(a, arg)) return; // give (peopleui.js)
   switch (a) {
     case 'lease': p = arg.split(':'); if (g.lease(0, +p[0], +p[1]) < 0) toast('Out of reach', 'bad'); break;
     case 'recall': g.recall(0, +arg, 1e9); break;
@@ -7958,7 +8666,7 @@ function act(a, arg) {
     case 'reserve': p = arg.split(':'); c.pol[p[0]].reserve = clamp(c.pol[p[0]].reserve + (+p[1]), 0, 6); g.mark(GNAME[p[0]] + ' reserve ' + c.pol[p[0]].reserve + ' mo'); break;
     case 'cap': p = arg.split(':'); c.pol[p[0]].cap = Math.max(0, c.pol[p[0]].cap + (+p[1])); g.mark(GNAME[p[0]] + ' sell cap ' + (c.pol[p[0]].cap || 'none')); break;
     case 'auto': c.autoLease = c.autoLease ? 0 : 1; g.mark(c.autoLease ? 'Auto-deploy on' : 'Auto-deploy off'); break;
-    case 'staff': c.staff = Math.max(0, c.staff + (+arg)); g.mark('Staff ' + c.staff + 'k'); break;
+    case 'staff': g.setStaff(0, c.staff + (+arg)); g.mark('Staff ' + c.staff + 'k'); break;
     case 'partners': c.partners = clamp(c.partners + (+arg), 0, 3); g.mark('Partnerships ' + c.partners); break;
     case 'div': c.divLevel = clamp(c.divLevel + (+arg), 0, 3); g.mark('Dividend ' + c.divLevel); break;
     case 'autoset': c.auto[arg] = autoOn(c, arg) ? 0 : 1; g.mark((c.auto[arg] ? 'On: ' : 'Off: ') + AUTO_NAMES[arg], 'mgmt'); break;
@@ -8032,7 +8740,7 @@ function hoverLine(i) {
   var g = App.g; if (i < 0) return '';
   if (App.tool) { var why = g.canBuild(0, App.tool, i); if (!why) { var bo = B[App.tool].out, g0 = bo && Object.keys(bo)[0], sn = g0 ? g.siteNet(0, i, g0) : 0; return B[App.tool].name + ', ' + money(g.costAt(0, App.tool, i)) + (g0 ? '. ' + GNAME[g0] + ' nets ' + money(sn) + ' here' : '') + (g.contested(i) ? '. Contested' : ''); } return { site: g.siteReason(App.tool, i), reach: 'Outside your hubs. Build a hub nearby first', link: 'Too far to link to your network', cash: 'Need ' + money(g.costAt(0, App.tool, i)), locked: 'Locked' }[why]; }
   var ti = g.townAt[i]; if (ti >= 0) { var tw = g.towns[ti]; return tw.name + ', ' + Math.round(tw.pop) + 'k, Prosperity ' + Math.round(tw.prosperity); }
-  var bi = g.bld[i]; if (bi >= 0) { var b = g.buildings[bi], d = B[b.type], s = d.name + (b.lvl > 1 ? ' L' + b.lvl : ''); if (b.prog < 1) return s + ', ' + Math.round(b.prog * 100) + '%'; if (!b.connected) return s + ', cut off'; if (d.hub) return s + ', load ' + Math.round((b.hubLoad || 0) / g.hubCap(b) * 100) + '%'; return s + ', ' + money(b.profit || 0) + '/mo' + ((d.inp || d.out) && b.eff < .99 ? ', ' + Math.round(b.eff * 100) + '%' : ''); }
+  var bi = g.bld[i]; if (bi >= 0) { var b = g.buildings[bi], d = B[b.type], s = g.bName(b.co, b.type) + (b.lvl > 1 ? ' L' + b.lvl : ''); if (b.prog < 1) return s + ', ' + Math.round(b.prog * 100) + '%'; if (!b.connected) return s + ', cut off'; if (d.hub) return s + ', load ' + Math.round((b.hubLoad || 0) / g.hubCap(b) * 100) + '%'; return s + ', ' + money(b.profit || 0) + '/mo' + ((d.inp || d.out) && b.eff < .99 ? ', ' + Math.round(b.eff * 100) + '%' : ''); }
   return TNAME[g.ter[i]] + (g.res[i] ? ', ' + ['', 'Ore', 'Sand', 'Lithium brine'][g.res[i]] : '');
 }
 
@@ -8136,12 +8844,12 @@ function showTitle() {
   if (!App.attract) { resetUI(); newGame((Math.random() * 1e9) | 0, 'Helion', true); }
   App.mode = 'title'; $('#ui').classList.add('hidden');
   screen('<div class="title"><div class="logo">Abundance<span class="lgII">II</span></div><div class="tag">It is 2036. Every bet paid off.<br>Build what comes next.</div>' +
-    '<label class="name">Your company <input id="coIn" maxlength="18" value="' + esc(SAVE.name || 'Helion') + '"></label>' +
+    '<label class="name">Your company <input id="coIn" maxlength="18" value="' + esc(SAVE.name || 'Helion') + '"></label>' + founderPicker() +
     '<div class="diff"><span>Rivals</span>' + ['Sleepy', 'Casual', 'Sharp', 'Ruthless', 'Relentless'].map(function (n, i) { return '<button class="mini' + ((SAVE.diff || 3) === i + 1 ? ' on' : '') + '" data-diff="' + (i + 1) + '" data-tip="Rival planning level ' + (i + 1) + ' of 5' + (i === 2 ? ' (default)' : '') + '">' + n + '</button>'; }).join('') + '</div>' +
     '<div class="btns center">' + (hasSave() ? '<button class="big" id="cont">Continue ' + esc((saveMeta() || {}).name || '') + ((saveMeta() || {}).cheated ? ' <small>(Cheated run)</small>' : '') + '</button><button id="go">New run</button>' : '<button class="big" id="go">Begin</button>') + '</div>' +
     (SAVE.best ? '<div class="sub">Best founder net worth: ' + money(SAVE.best) + ', ' + SAVE.runs + ' runs</div>' : '<div class="sub">Pause any time with Space. Drag or two-finger swipe to pan, pinch to zoom.</div>') +
     '<div class="tfoot"><div id="ttip"><kbd>Tip</kbd><span></span></div>' + Story.soundRow('sndTitle') + '</div></div>');
-  Story.titleTips(); Story.bindSound($('#sndTitle'));
+  Story.titleTips(); Story.bindSound($('#sndTitle')); bindFounderPicker();
   $$('.diff [data-diff]').forEach(function (b) { b.onclick = function () { SAVE.diff = +b.dataset.diff; save(); $$('.diff [data-diff]').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
   $('#go').onclick = function () { var m = saveMeta(), b = $('#go'); if (hasSave() && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Start over? This replaces ' + (m ? m.name + ' (' + (START_YEAR + Math.floor(m.month / 12)) + ')' : 'your saved run'); b.classList.add('warn2'); return; } startFromTitle(); }; if ($('#cont')) $('#cont').onclick = function () { if (!loadGame()) { toast('That save could not be read', 'bad'); } };
 }
@@ -8383,7 +9091,7 @@ var FPROV = {
   valuation: function (g, c, R) {
     var h = c.hist, vp = c.vparts || { base: 0, mom: 0, growth: 0 }, mult = vp.base + vp.mom + vp.growth + (c.tech.f_index ? 2 : 0);
     var A = [seriesRow('Valuation', facIc('val', 'Valuation', '#c6a6ff'), '#c6a6ff', h.val, R, { rate: c.valuation, unit: '', fmt: money, keep: 1 }), seriesRow('Revenue × 12', facIc('profit', 'Revenue', '#8ff0b4'), '#8ff0b4', h.rev.map(function (v) { return v * 12; }), R, { rate: (c.rev || 0) * 12, unit: '', fmt: money, keep: 1 }), seriesRow('Founder net worth', facIc('nw', 'Net worth', '#f3d9a4'), '#f3d9a4', h.nw, R, { rate: g.netWorth(0), unit: '', fmt: money, keep: 1 })];
-    var Bm = [seriesRow('Base multiple', facIc('val', 'Base', '#9fe6ff'), '#9fe6ff', null, R, { rate: vp.base, unit: '×', fmt: function (v) { return v.toFixed(1); }, keep: 1 }), seriesRow('From momentum', facIc('mom', 'Momentum', '#ffd36b'), '#ffd36b', null, R, { rate: vp.mom, unit: '×', fmt: function (v) { return v.toFixed(1); }, keep: 1 }), seriesRow('From growth', facIc('profit', 'Growth', '#8ff0a4'), '#8ff0a4', null, R, { rate: vp.growth, unit: '×', fmt: function (v) { return v.toFixed(1); }, keep: 1 }), seriesRow('Momentum', facIc('mom', 'Momentum', '#ff9fc6'), '#ff9fc6', h.mom, R, { rate: c.momentum, unit: '', fmt: function (v) { return String(Math.round(v)); }, keep: 1 })];
+    var Bm = [seriesRow('Base multiple', facIc('val', 'Base', '#9fe6ff'), '#9fe6ff', null, R, { rate: vp.base, unit: '×', fmt: function (v) { return v.toFixed(1); }, keep: 1 }), seriesRow('From hype', facIc('mom', 'Hype', '#ffd36b'), '#ffd36b', null, R, { rate: vp.mom, unit: '×', fmt: function (v) { return v.toFixed(1); }, keep: 1 }), seriesRow('From growth', facIc('profit', 'Growth', '#8ff0a4'), '#8ff0a4', null, R, { rate: vp.growth, unit: '×', fmt: function (v) { return v.toFixed(1); }, keep: 1 }), seriesRow('Hype', facIc('mom', 'Hype', '#ff9fc6'), '#ff9fc6', h.mom, R, { rate: c.momentum, unit: '×', fmt: function (v) { return (+v || 0).toFixed(1); }, keep: 1 })];
     if (c.tech.f_index) Bm.push(seriesRow('Index inclusion', facIc('stats', 'Index', '#b59cff'), '#b59cff', null, R, { rate: 2, unit: '×', fmt: function (v) { return v.toFixed(1); }, keep: 1 }));
     return { cols: [{ title: 'Value', total: money(c.valuation), rows: A, fmt: money }, { title: 'What sets the multiple', total: mult.toFixed(1) + '× revenue', rows: Bm, fmt: function (v) { return v.toFixed(0); } }], note: 'Valuation = revenue run-rate × multiple, or your assets when they are worth more.' };
   },
@@ -8403,8 +9111,8 @@ var MONEY_IC = { sales: 'sell', lease: 'lease', orbital: 'launch', fares: 'porta
 // arms it and switches the map to the construction map mode (map greyed, your buildings of that type lit, a badge
 // on the best sites). Reads B, BUILD_ORDER and TECHS generically, so new buildings and industries just appear.
 'use strict';
-var BCATS = { network: ['Network', 'hub'], power: ['Power', 'g:energy'], extraction: ['Extraction', 'mine'], industry: ['Industry', 'fab'], products: ['Products', 'evworks'], compute: ['Compute and AI', 'dc'], space: ['Space and megaprojects', 'launch'] };
-var BCAT_ORDER = typeof CAT_ORDER !== 'undefined' ? CAT_ORDER.slice() : ['network', 'power', 'extraction', 'industry', 'products', 'compute', 'space'];
+var BCATS = { network: ['Network', 'hub'], power: ['Power', 'g:energy'], extraction: ['Extraction', 'mine'], industry: ['Industry', 'fab'], products: ['Products', 'evworks'], mobility: ['Mobility', 'charger'], compute: ['Compute and AI', 'dc'], space: ['Space and megaprojects', 'launch'] };
+var BCAT_ORDER = typeof CAT_ORDER !== 'undefined' ? CAT_ORDER.slice() : ['network', 'power', 'extraction', 'industry', 'products', 'mobility', 'compute', 'space'];
 // a building's industry: its own field if the data gives one, otherwise worked out from what it does
 function bCat(t) {
   var d = B[t]; if (!d) return 'industry'; var k = d.cat || d.industry || d.group; if (k) return String(k).toLowerCase();
@@ -8560,6 +9268,7 @@ var SCREENS = [
   { id: 'towns', name: 'Towns and politics', icon: 'regions', keys: ['K'], w: 'mid' },
   { id: 'company', name: 'Divisions and automation', icon: 'division', keys: ['D', 'F3'], w: 'mid' },
   { id: 'rivals', name: 'Rivals', icon: 'acquire', keys: ['X', 'F8'], w: 'mid' },
+  { id: 'people', name: 'Founder and decisions', icon: 'operator', keys: ['P'], w: 'mid' },
   { id: 'log', name: 'Log and alerts', icon: 'inbox', keys: ['I', 'F6'], w: 'nar' }
 ];
 // small toggles at the end of the menu row (not management screens)
@@ -8582,7 +9291,7 @@ var COUNTERS = [
   { k: 'profit', ic: 'profit', id: 'profit', go: ['capital', 'money'], pri: 1 },
   { k: 'energy', ic: 'g:energy', id: 'energy', go: ['stats', 'energy'], pri: 1 },
   { k: 'val', ic: 'val', id: 'val', go: ['capital', 'valuation'], pri: 1 },
-  { k: 'mom', ic: 'mom', id: 'momV', go: ['capital', 'capital'], pri: 2 },
+  { k: 'mom', ic: 'mom', id: 'momV', go: ['people', ''], pri: 2 }, // hype: founder, traits, recent decisions (people.js)
   { k: 'stake', ic: 'stake', id: 'stake', go: ['capital', 'capital'], pri: 2 },
   { k: 'hum', ic: 'g:humanoids', id: 'humV', go: ['workforce', ''], pri: 2, show: function (c) { return !!c.tech.t_human; } },
   { k: 'res', ic: 'research', id: 'resV', go: ['tech', ''], pri: 3 },
@@ -8602,7 +9311,7 @@ function buildShell() {
 function hudShell(dt) {
   var g = App.g, c = g.cos[0];
   COUNTERS.forEach(function (o) { if (!o.show) return; var el = document.querySelector('.ctr[data-k="' + o.k + '"]'); if (el) el.classList.toggle('hidden', !o.show(c)); });
-  setTxt('#momV', String(Math.round(c.momentum)));
+  setTxt('#momV', (g.hype(0) >= 0 ? '+' : '') + g.hype(0).toFixed(1) + '×'); peopleTick(); // a pending decision opens its window
   var T = App._staff && App._staffM === g.t ? App._staff : null, leased = 0; for (var i = 0; i < g.towns.length; i++) leased += g.towns[i].robots[0] || 0;
   setTxt('#humV', num(Math.floor(c.inv.humanoids || 0)) + 'k'); setTxt('#humD', num(leased) + 'k leased');
   var run = Object.keys(c.techProg).length, sl = g.slots(0); setTxt('#resV', run + '/' + sl); var rd = $('#resD'); if (rd) { var t = run < sl ? (sl - run) + ' free' : 'all busy'; if (rd.textContent !== t) rd.textContent = t; rd.className = 'dl' + (run < sl ? ' down' : ''); }
@@ -8613,7 +9322,8 @@ function hudShell(dt) {
 function updateMenuRow() {
   var g = App.g; if (!g) return; var c = g.cos[0];
   var n = { build: g.buildings.filter(function (b) { return b.alive && b.co === 0 && (b.prog < 1 || b.upg > 0); }).length, markets: (c.offers || []).length, tech: Math.max(0, g.slots(0) - Object.keys(c.techProg).length), towns: g.towns.filter(function (t) { return g.month - t.lastProtest <= 3 && !c.tech.m_clarity; }).length, log: (App._inbox || []).length };
-  var hot = { tech: n.tech > 0 && c.cash > 1500, towns: n.towns > 0, log: (App._inbox || []).some(function (i) { return i.sev >= 3; }) };
+  n.people = (c.pending || []).length;
+  var hot = { people: n.people > 0, tech: n.tech > 0 && c.cash > 1500, towns: n.towns > 0, log: (App._inbox || []).some(function (i) { return i.sev >= 3; }) };
   $$('#dockBtns .mb').forEach(function (el) {
     var id = el.dataset.scr, on = id === 'build' ? !!App.buildOpen : id === 'outliner' ? !!App.olShown : id === 'advisors' ? !!(Story.advOpen && Story.advOpen()) : App.sheet === id; el.classList.toggle('on', on);
     var bd = el.querySelector('.mbn'); if (!bd) return; var v = n[id] || 0; bd.classList.toggle('hidden', !v); bd.classList.toggle('hot', !!hot[id]); if (bd.textContent !== String(v)) bd.textContent = v;
@@ -8726,7 +9436,8 @@ function goodPolicy(g, c) {
   var h = '<div class="pol"><div class="polh">' + gIcon(fg, 32) + '<b>' + esc(goodName(fg)) + '</b><span>' + price(mk.p) + ' local · ' + price(mk.world || mk.p) + ' world · ' + Math.round(share * 100) + '% of supply</span><span class="spk">' + sparkline((H ? H.p : []).slice(-48), 90, 20, goodCol(fg)) + '</span></div><div class="polc">';
   h += '<span class="pk">Sell surplus ' + tog('sell', fg, pol.sell, pol.sell ? 'Selling' : 'Holding') + '</span>';
   h += '<span class="pk">Buy shortfalls ' + tog('buy', fg, pol.buy, pol.buy ? 'Auto-buy' : 'Off') + '</span>';
-  if (fg !== 'energy') { h += '<span class="pk">Keep for own plants ' + stepper('reserve', fg + ':-.5', fg + ':.5', pol.reserve + ' mo') + '</span><span class="pk">Max sold ' + stepper('cap', fg + ':-5', fg + ':5', pol.cap ? pol.cap + '/mo' : 'none') + '</span>'; }
+  if (fg !== 'energy') { h += '<span class="pk">Keep for own plants ' + stepper('reserve', fg + ':-.5', fg + ':.5', pol.reserve + ' mo') + '</span><span class="pk">Max sold ' + stepper('cap', fg + ':-5', fg + ':5', pol.cap ? pol.cap + '/mo' : 'none') + '</span>';
+  var nd = g.inputNeed(0, fg), rc = (c.resCover || {})[fg] || 0; h += '<span class="pk dim">' + (nd > 0 ? 'Stock covers ' + Math.round(Math.max(0, c.inv[fg] || 0) / nd * 30.4) + ' days of own use' : 'None of your plants use it') + (rc > .05 ? '; plants drew ' + num(rc) + ' from stock last month' : '') + '</span>'; }
   if (c.tech.f_hedge && fg !== 'energy') h += '<span class="pk">Hedge 12 mo ' + (c.hedge[fg] && c.hedge[fg].until > g.month ? '<b>Locked ' + price(c.hedge[fg].p) + '</b>' : seg('hedge', fg, 'Lock ' + price(mk.p))) + '</span>';
   var mkrs = plantsMaking(g, fg), usrs = plantsMaking(g, fg, true), short = (c.short || {})[fg];
   return h + '</div><div class="polf">Made by ' + mkrs + ' of your plants, used by ' + usrs + '. Households buy ' + Math.round(mk.pop || 0) + '/mo, world ' + Math.round(Math.max(0, (mk.dem || 0) - (mk.pop || 0))) + '/mo.' + (short ? ' <span class="down">The market cannot sell you enough.</span>' : '') + '</div></div>';
@@ -8783,7 +9494,19 @@ function pnlTable(g, c) {
   var rowf = function (label, vals, c2, neg) { return '<tr class="' + (c2 || '') + '"><td>' + label + '</td>' + vals.map(function (v) { return '<td>' + (neg && v > .5 ? '(' + money(v) + ')' : money(v)) + '</td>'; }).join('') + '</tr>'; };
   var s = '<table class="tbl fin dense"><thead><tr><th>Annual</th>' + cols.map(function (y) { var part = sumYear(bd, y).n; return '<th>' + (START_YEAR + y) + (part < 12 ? ' <small>' + part + 'mo</small>' : '') + '</th>'; }).join('') + '</tr></thead><tbody><tr class="sec"><td colspan="' + (cols.length + 1) + '">Revenue</td></tr>';
   revs.forEach(function (r) { s += rowf(r[0][1], r[1]); }); s += rowf('Total revenue', totR, 'tot'); s += '<tr class="sec"><td colspan="' + (cols.length + 1) + '">Costs</td></tr>';
-  costs.forEach(function (r) { s += rowf(r[0][0] === 'penalties' ? '<span class="down">' + r[0][1] + '</span>' : r[0][1], r[1], '', true); }); s += rowf('Total costs', totC, 'tot', true);
+  costs.forEach(function (r) {
+    s += rowf(r[0][0] === 'penalties' ? '<span class="down">' + r[0][1] + '</span>' : r[0][1], r[1], '', true);
+    if (r[0][0] === 'penalties') {
+      (c.contracts || []).forEach(function (ct) {
+        var v = cols.map(function (y) { return (ct.penY || {})[y] || 0; });
+        var has = false;
+        for (var i = 0; i < v.length; i++) { if (v[i] > 0.5) { has = true; break; } }
+        if (has) {
+          s += rowf('<span class="down">&nbsp;&nbsp;' + ct.buyer + ', ' + GNAME[ct.good] + '</span>', v, 'sub', true);
+        }
+      });
+    }
+  }); s += rowf('Total costs', totC, 'tot', true);
   var net = totR.map(function (v, i) { return v - totC[i]; });
   s += '<tr class="tot big"><td>Net profit</td>' + net.map(function (v) { return '<td class="' + cls(v) + '">' + money(v) + '</td>'; }).join('') + '</tr><tr><td>Net margin</td>' + net.map(function (v, i) { return '<td>' + (totR[i] ? Math.round(v / totR[i] * 100) + '%' : '—') + '</td>'; }).join('') + '</tr></tbody></table>';
   return s + '<div class="btns left"><button class="mini" data-act="copy">Copy run report</button><button class="mini" data-act="save">Save game</button></div>';
@@ -8803,7 +9526,7 @@ function capitalRows(g, c) {
   } else s += '<tr class="sec"><td colspan="5">Debt</td></tr><tr><td colspan="5">' + locked('Research Corporate Bonds to borrow') + '</td></tr>';
   if (c.tech.f_buyback) { s += '<tr class="sec"><td colspan="5">Buy back shares</td></tr>'; [['S', .01], ['M', .03], ['L', .05]].forEach(function (x) { var amt = Math.round(V * x[1]), Y = CAP.buyback(g, c, amt); s += R(ic('buyback', 32) + 'Buy back', x[0], '−' + money(amt), 'stake ' + pctTxt(c.stake) + ' → ' + pctTxt(Y.stake), B2('buyback', amt, 'Buy', c.cash < amt, 'buyback:' + amt)); }); }
   var K = CAP.keynote(g, c), ready = c.keynoteCD <= 0 && c.cash >= 50;
-  s += '<tr class="sec"><td colspan="5">Keynote · momentum ' + Math.round(c.momentum) + (c.keynoteCD > 0 ? ' · ready in ' + c.keynoteCD + ' mo' : ' · ready') + '</td></tr>' + R(ic('keynote', 32) + 'Take the stage', K.n + ' new', '−$50M', '+' + K.gain.toFixed(1) + ' momentum' + (K.revBound ? ', +' + money(K.dv) + ' valuation' : ', no valuation change'), B2('keynote', '', 'Present', !ready, 'keynote'));
+  s += '<tr class="sec"><td colspan="5">Keynote · hype ' + (g.hype(0) >= 0 ? '+' : '') + g.hype(0).toFixed(1) + '×' + (c.keynoteCD > 0 ? ' · ready in ' + c.keynoteCD + ' mo' : ' · ready') + '</td></tr>' + R(ic('keynote', 32) + 'Take the stage', K.n + ' new', '−$50M', 'then you choose what to say', B2('keynote', '', 'Present', !ready, 'keynote'));
   if (c.tech.f_reit) { var LB = CAP.leaseback(g, c); s += '<tr class="sec"><td colspan="5">Sale-leaseback</td></tr>' + R(ic('lease', 32) + 'Sell and rent back', LB.n + ' plants', '+' + money(LB.v), 'rent +' + money(LB.rent) + '/mo at 11%/yr', B2('leaseback', '', 'Sell', !LB.n, 'leaseback')); }
   s += '</tbody></table><div class="fnote">Hover an action for before and after.' + (CONFIRM_DEALS ? ' Raising asks you to confirm.' : '') + ' Acquisitions are on Rivals (' + screenKey('rivals') + ').</div>';
   return s;
@@ -8820,14 +9543,14 @@ SCR.workforce = function (g, c, charts) {
   // levers
   var lv = '<table class="tbl dense levers nosort"><thead><tr><th>Lever</th><th>Setting</th><th>Effect now</th></tr></thead><tbody>', L = function (n, ctl, eff, lockTxt) { lv += '<tr' + (lockTxt ? ' class="lk"' : '') + '><td>' + n + '</td><td class="nw">' + (lockTxt ? '<span class="z">' + lockTxt + '</span>' : ctl) + '</td><td class="eff">' + (lockTxt ? '' : eff) + '</td></tr>'; };
   var hum = !!c.tech.t_human, need = hum ? '' : 'Research Humanoid Platform';
-  L(ic('operator', 32) + 'Staff own plants', stepper('staff', '-5', '5', c.staff + 'k'), T.pool ? kjobs(T.assigned) + ' of ' + kjobs(T.pool) + ' assigned, doing ' + kjobs(T.bot) + ' jobs; wages saved ' + money(T.bot * 4.5) + '/mo, upkeep ' + money(T.pool * 1.6) + '/mo' + (T.unassigned >= .5 ? '; <span class="down">' + kjobs(T.unassigned) + ' have no plant</span>' : '') : 'People do every job. Each 1k humanoids does ' + T.rw + 'k jobs for $1.6M/mo and saves $4.5M per 1k jobs.', need);
+  L(ic('operator', 32) + 'Staff own plants', stepper('staff', '-5', '5', c.staff + 'k'), T.pool ? kjobs(T.assigned) + ' of ' + kjobs(T.pool) + ' assigned, doing ' + kjobs(T.bot) + ' jobs; wages saved ' + money(T.bot * 4.5) + '/mo, upkeep ' + money((c.staffUsed === undefined ? T.pool : c.staffUsed) * 1.6) + '/mo' + (T.unassigned >= .5 ? '; <span class="down">' + kjobs(T.unassigned) + ' have no plant</span>' : '') : 'People do every job. Each 1k humanoids does ' + T.rw + 'k jobs for $1.6M/mo and saves $4.5M per 1k jobs.', need);
   L(ic('lease', 32) + 'Auto-deploy to towns', tog('auto', undefined, c.autoLease), c.autoLease ? 'Idle stock leases itself to served towns with room' : num(Math.floor(c.inv.humanoids || 0)) + 'k in stock wait for you', need);
   var sold = c.sold.humanoids || 0;
   L(ic('sell', 32) + 'Sell humanoids', tog('sell', 'humanoids', hp.sell, hp.sell ? 'Selling' : 'Holding'), hp.sell ? 'Sold ' + num(sold) + 'k last month at ' + price(g.mkt.humanoids.p) : 'Nothing sold; stock builds for staff and leases', need);
   L(ic('sell', 32) + 'Sell cap', stepper('cap', 'humanoids:-5', 'humanoids:5', hp.cap ? hp.cap + 'k/mo' : 'none'), hp.cap ? 'At most ' + hp.cap + 'k a month reach the market' : 'No limit on sales', need);
   L(ic('stats', 32) + 'Reserve', stepper('reserve', 'humanoids:-.5', 'humanoids:.5', (hp.reserve || 0) + ' mo'), 'Keeps ' + num((hp.reserve || 0) * Math.max(c.used.humanoids || 0, (H && H.made.length ? H.made[H.made.length - 1] : 0) || 0)) + 'k back before selling', need);
   var divTot = g.towns.reduce(function (a, t) { return a + g.divPaid(t, 0); }, 0);
-  L(ic('dividend', 32) + 'Abundance Dividend', stepper('div', '-1', '1', c.divLevel), c.divLevel ? Math.round(DIV_SHARE[c.divLevel] * 100) + '% of lease income to towns: ' + money(divTot) + '/mo' : 'Off. Towns keep no share of lease income', c.tech.m_dividend ? '' : 'Research Abundance Dividend');
+  L(ic('dividend', 32) + 'Abundance Dividend', stepper('div', '-1', '1', c.divLevel), c.divLevel ? Math.round(DIV_SHARE[c.divLevel] * 100) + '% of lease income and staffed-plant wage savings to towns: ' + money(divTot) + '/mo' : 'Off. Towns keep no share of lease income or staffed-plant savings', c.tech.m_dividend ? '' : 'Research Abundance Dividend');
   var parts = (c.breakdown || {}).partners || 0;
   L(ic('partnership', 32) + 'Public Partnerships', stepper('partners', '-1', '1', c.partners), c.partners ? 'Costs ' + money(parts) + '/mo; crews build ' + Math.round(c.partners * 20) + '% faster, friction falls' : 'Off', c.tech.m_partner ? '' : 'Research Public Partnerships');
   lv += '</tbody></table>';
@@ -8927,6 +9650,146 @@ function flowsHTML(g, c, charts) {
   var F = flowData(g, c); App._flow = F; charts.push(['sk', { flow: true }]);
   return '<div class="chart fl" id="sk"></div><table class="tbl dense"><thead><tr><th>Good</th><th>Made</th><th>Bought</th><th>Used</th><th>Sold</th><th>Value made</th></tr></thead><tbody>' + GOODS.filter(function (gd) { return F.row[gd]; }).map(function (gd) { var r = F.row[gd]; return '<tr><td>' + gIcS(gd) + esc(goodName(gd)) + ' <small class="z">' + TIER4_NAME[goodTier4(gd)].toLowerCase() + '</small></td><td>' + tn(r.made) + '</td><td>' + tn(r.bought) + '</td><td>' + tn(r.used) + '</td><td data-tip="towns ' + num(r.towns) + ', world ' + num(r.world) + ', contracts ' + num(r.ctr) + '">' + tn(r.towns + r.world + r.ctr) + '</td><td>' + money(r.made * g.mkt[gd].p) + '</td></tr>'; }).join('') + '</tbody></table>';
 }
+
+;
+// ===================== ABUNDANCE II — people UI: founder pick, decision windows, the People screen (P) =====================
+// Rules live in people.js. This file draws: the founder row on the title screen, every pending decision as an event
+// window (each button says what the option costs and does), the People screen (founder, hype, traits and the paths to
+// them, effects running, giving, decision history, rival founders) and the founder chip in the counter row.
+'use strict';
+// ---------- portraits: head and shoulders in a medallion, one look per founder, heirs get a look from their name ----------
+var LOOKS = [
+  { skin: ['#f0cba8', '#a3735a'], suit: ['#3b4a5e', '#141c28'], hair: ['#e3cf9a', '#8a7440'], style: 'bob', acc: 'glasses', ring: 'cyan' },
+  { skin: ['#c98f68', '#6e4129'], suit: ['#7a3b2e', '#2c120c'], hair: ['#2a1c16', '#0c0806'], style: 'long', acc: 'scarf', ring: 'gold' },
+  { skin: ['#d8a782', '#7d5038'], suit: ['#20262e', '#08090c'], hair: ['#3c3c3c', '#121212'], style: 'short', acc: 'tie', ring: 'gold' },
+  { skin: ['#e6bf98', '#94664a'], suit: ['#e8ecef', '#9aa4ab'], hair: ['#1a1a1e', '#050506'], style: 'short', acc: 'patch', ring: 'violet' },
+  { skin: ['#8d5a3b', '#3e2214'], suit: ['#1f5a3a', '#0b2616'], hair: ['#1c120c', '#050302'], style: 'curly', acc: 'earring', ring: 'cyan' },
+  { skin: ['#efc6a4', '#a06a50'], suit: ['#2a2a30', '#0a0a0e'], hair: ['#c9ccd0', '#6a7076'], style: 'bald', acc: 'tie', ring: 'steel' },
+  { skin: ['#c99a74', '#7a5034'], suit: ['#2b2350', '#0e0a22'], hair: ['#151012', '#040203'], style: 'bun', acc: 'glasses', ring: 'violet' }
+];
+var FACE = {};
+function lookOf(f) { if (!f) return 0; var F = FOUNDER[f.id], h = 0; if ((f.gen || 1) === 1) return F ? F.look : 0; for (var i = 0; i < f.name.length; i++) h = (h * 31 + f.name.charCodeAt(i)) | 0; return Math.abs(h) % LOOKS.length; }
+function faceURL(look, S) {
+  var key = look + ':' + S; if (FACE[key]) return FACE[key];
+  var L = LOOKS[look] || LOOKS[0], d = 2, N = S * d, cv = document.createElement('canvas'); cv.width = cv.height = N; var x = cv.getContext('2d'); x.scale(d, d);
+  var rg = IconKit.ring(S, L.ring); x.drawImage(rg.plate, 0, 0, S, S);
+  var ri = S / 2 - S * .085 - .5; x.save(); x.beginPath(); x.arc(S / 2, S / 2, ri, 0, 6.283); x.clip(); x.scale(S / 100, S / 100); bust(x, L); x.restore();
+  x.drawImage(rg.rim, 0, 0, S, S);
+  return (FACE[key] = cv.toDataURL());
+}
+function lit(x, x0, y0, x1, y1, c0, c1) { var g = x.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, c0); g.addColorStop(1, c1); return g; }
+function shp(x, path, fill, rim) { x.beginPath(); path(x); x.fillStyle = fill; x.fill(); x.lineWidth = 1.1; x.strokeStyle = 'rgba(3,7,10,.85)'; x.stroke(); if (rim) { x.save(); x.clip(); x.lineWidth = 3; x.strokeStyle = 'rgba(160,230,255,.35)'; x.translate(-1.6, 0); x.beginPath(); path(x); x.stroke(); x.restore(); } }
+function bust(x, P) {
+  var bg = x.createRadialGradient(36, 30, 4, 50, 50, 60); bg.addColorStop(0, 'rgba(255,220,170,.14)'); bg.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = bg; x.fillRect(0, 0, 100, 100);
+  var hair = lit(x, 30, 16, 70, 60, P.hair[0], P.hair[1]);
+  if (P.style === 'long') shp(x, function (q) { q.moveTo(30, 46); q.quadraticCurveTo(28, 18, 50, 17); q.quadraticCurveTo(72, 18, 70, 46); q.lineTo(72, 72); q.lineTo(28, 72); q.closePath(); }, hair);
+  if (P.style === 'bob') shp(x, function (q) { q.moveTo(31, 44); q.quadraticCurveTo(30, 19, 50, 18); q.quadraticCurveTo(70, 19, 69, 44); q.lineTo(68, 58); q.lineTo(32, 58); q.closePath(); }, hair);
+  if (P.style === 'bun') shp(x, function (q) { q.ellipse(50, 17, 9, 7.5, 0, 0, 6.283); }, hair);
+  if (P.style === 'curly') for (var k = 0; k < 9; k++) shp(x, function (q) { q.arc(36 + k * 3.6, 26 + Math.sin(k) * 3, 6, 0, 6.283); }, hair);
+  shp(x, function (q) { q.moveTo(8, 104); q.quadraticCurveTo(12, 78, 34, 73); q.lineTo(66, 73); q.quadraticCurveTo(88, 78, 92, 104); q.closePath(); }, lit(x, 10, 72, 90, 104, P.suit[0], P.suit[1]), true);
+  shp(x, function (q) { q.moveTo(43, 58); q.lineTo(57, 58); q.lineTo(58, 76); q.quadraticCurveTo(50, 80, 42, 76); q.closePath(); }, lit(x, 43, 58, 58, 76, P.skin[1], '#3a2418'));
+  if (P.acc === 'tie') { shp(x, function (q) { q.moveTo(40, 73); q.lineTo(50, 90); q.lineTo(60, 73); q.lineTo(55, 72); q.lineTo(50, 82); q.lineTo(45, 72); q.closePath(); }, '#e8ecef'); shp(x, function (q) { q.moveTo(48.5, 80); q.lineTo(51.5, 80); q.lineTo(52.5, 96); q.lineTo(50, 99); q.lineTo(47.5, 96); q.closePath(); }, lit(x, 48, 80, 52, 99, '#c84a3a', '#6a1a10')); }
+  if (P.acc === 'scarf') shp(x, function (q) { q.moveTo(36, 72); q.quadraticCurveTo(50, 84, 64, 72); q.lineTo(62, 80); q.quadraticCurveTo(50, 90, 38, 80); q.closePath(); }, lit(x, 36, 72, 64, 90, '#e6c27a', '#8a6a2a'));
+  shp(x, function (q) { q.ellipse(50, 42, 15.5, 19, 0, 0, 6.283); }, lit(x, 36, 26, 62, 60, P.skin[0], P.skin[1]), true);
+  x.fillStyle = P.skin[1]; x.beginPath(); x.ellipse(34.6, 44, 2.6, 4.2, 0, 0, 6.283); x.ellipse(65.4, 44, 2.6, 4.2, 0, 0, 6.283); x.fill();
+  x.fillStyle = 'rgba(25,15,10,.9)'; x.beginPath(); x.ellipse(44, 42, 1.7, 1.3, 0, 0, 6.283); x.ellipse(56, 42, 1.7, 1.3, 0, 0, 6.283); x.fill();
+  x.strokeStyle = 'rgba(30,18,12,.75)'; x.lineWidth = 1.3; x.beginPath(); x.moveTo(40.5, 38); x.lineTo(47, 37.2); x.moveTo(53, 37.2); x.lineTo(59.5, 38); x.stroke();
+  x.strokeStyle = 'rgba(70,40,25,.45)'; x.lineWidth = 1.1; x.beginPath(); x.moveTo(51, 43); x.lineTo(52.5, 50); x.lineTo(49.5, 51); x.stroke();
+  x.strokeStyle = 'rgba(90,40,30,.7)'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(45.5, 55.5); x.quadraticCurveTo(50, 57.5, 54.5, 55.5); x.stroke();
+  if (P.style === 'short' || P.style === 'bob' || P.style === 'long' || P.style === 'bun') shp(x, function (q) { q.moveTo(34, 40); q.quadraticCurveTo(36, 21, 52, 22); q.quadraticCurveTo(66, 23, 66.5, 38); q.quadraticCurveTo(58, 28, 44, 31); q.quadraticCurveTo(38, 33, 34, 40); q.closePath(); }, hair);
+  if (P.style === 'bald') { x.strokeStyle = P.hair[0]; x.lineWidth = 2.4; x.beginPath(); x.arc(50, 42, 16, 2.6, 3.4); x.moveTo(66, 38); x.arc(50, 42, 16, -.2, .5); x.stroke(); }
+  if (P.acc === 'glasses') { x.strokeStyle = '#e6c27a'; x.lineWidth = 1.1; x.beginPath(); x.arc(44, 42, 4.6, 0, 6.283); x.moveTo(60.6, 42); x.arc(56, 42, 4.6, 0, 6.283); x.moveTo(48.6, 41.5); x.lineTo(51.4, 41.5); x.stroke(); }
+  if (P.acc === 'patch') { x.fillStyle = '#c84a3a'; x.fillRect(60, 80, 10, 6); x.fillStyle = '#fff'; x.fillRect(62, 82, 6, 1.2); }
+  if (P.acc === 'earring') { x.fillStyle = '#e6c27a'; x.beginPath(); x.arc(34.6, 49, 1.6, 0, 6.283); x.fill(); }
+}
+function faceImg(f, S, cls) { return '<img class="pface ' + (cls || '') + '" width="' + S + '" height="' + S + '" alt="" src="' + faceURL(lookOf(f), S) + '">'; }
+
+// ---------- title screen: pick a founder ----------
+function founderPicker() {
+  var cur = FOUNDER[SAVE.founder] ? SAVE.founder : 'engineer';
+  var h = '<div class="fpick"><div class="fph">Founder</div><div class="fprow">' + FOUNDERS.map(function (f) {
+    return '<button class="fpc' + (f.id === cur ? ' on' : '') + '" data-founder="' + f.id + '">' + faceImg({ id: f.id, name: f.name, gen: 1 }, 64) + '<b>' + esc(f.name) + '</b><small>' + esc(f.title) + '</small></button>'; }).join('') + '</div>';
+  return h + '<div class="fpd" id="fpd">' + founderBlurb(cur) + '</div></div>';
+}
+function founderBlurb(id) {
+  var f = FOUNDER[id]; return '<div><b>' + esc(f.ability.name) + '</b>: ' + esc(f.ability.text) + '</div><div><b>' + esc(f.uniq.name) + '</b> replaces the ' + esc(B[f.uniq.type].name) + ': ' + esc(f.uniq.text) + '</div>';
+}
+function bindFounderPicker() {
+  $$('[data-founder]').forEach(function (b) { b.onclick = function () { SAVE.founder = b.dataset.founder; save(); $$('[data-founder]').forEach(function (x) { x.classList.toggle('on', x === b); }); $('#fpd').innerHTML = founderBlurb(SAVE.founder); }; });
+}
+
+// ---------- decisions: every pending one opens as an event window ----------
+function decisionCard(g, p) {
+  var c = g.cos[0], cd = g.cardOf(0, p); if (!cd) return null; var dt = g.date(), f = c.founder;
+  return { kind: cd.scene || 'milestone', tone: cd.tone || 'good', kicker: cd.kicker + ' · ' + (f ? f.name + ' decides' : 'You decide'), title: cd.title, when: dt.d + ' ' + MONTHS[dt.m] + ' ' + dt.y,
+    seed: (g.seed + p.m * 7) | 0, art: { seed: (g.seed + p.m * 7) | 0, bt: p.d && p.d.b != null && g.buildings[p.d.b] ? g.buildings[p.d.b].type : 'mine' },
+    lines: cd.lines, decision: 1,
+    resp: cd.opts.map(function (o, i) { return { t: o.t, s: g.effText(0, o.e, p.d || {}).join(' · ') || 'Nothing changes', f: function () { var o2 = g.choose(0, p, i); if (o2) { toast(o2.t, 'good'); Snd.play('good'); } if (App.sheet) renderSheet(); } }; }) };
+}
+function peopleTick() {
+  var g = App.g; if (!g || App.mode !== 'play' || App.attract || g.over) return; var c = g.cos[0];
+  if (!c.pending || !c.pending.length || Story.isOpen() || App.cfm) return;
+  var cd = decisionCard(g, c.pending[0]); if (cd) Story.decide(cd); else c.pending.shift();
+}
+function peopleAct(a, arg) {
+  var g = App.g; if (!g) return false;
+  if (a === 'give') { var r = g.give(0, arg); if (r) toast(r, 'good'); else toast('Not now', 'bad'); renderSheet(); return true; }
+  return false;
+}
+
+// ---------- the People screen ----------
+function gBtn(arg, label, sub, dis) { return '<button class="pgive" data-act="give" data-arg="' + arg + '"' + (dis ? ' disabled' : '') + '><b>' + label + '</b><small>' + sub + '</small></button>'; }
+SCR.people = function (g, c) {
+  var f = c.founder; if (!f) return shHead('people') + '<div class="sub">No founder in this run.</div>';
+  var F = FOUNDER[f.id], hy = g.hype(0), age = g.founderAge(0), S = Math.max(40, c.revEma || 0), m = g.month;
+  var h = shHead('people');
+  h += '<div class="pcard">' + faceImg(f, 96) + '<div class="pinfo"><h2>' + esc(f.name) + '</h2><div class="sub">' + esc(F.title) + ' · age ' + age + ((f.gen || 1) > 1 ? ' · CEO no. ' + f.gen : ' · founder') + '</div>' +
+    '<div class="pab"><span><b>' + esc(F.ability.name) + '</b> ' + esc(F.ability.text) + '</span></div><div class="pab">' + bIc(F.uniq.type, 32, 0) + '<span><b>' + esc(F.uniq.name) + '</b> replaces the ' + esc(B[F.uniq.type].name) + ': ' + esc(F.uniq.text) + '</span></div></div></div>';
+  // hype, and where it comes from
+  var parts = []; if (F.ability.fx.val) parts.push([F.ability.name, F.ability.fx.val]);
+  (c.traits || []).forEach(function (t) { if (TRAITS[t].fx.val) parts.push([TRAITS[t].name, TRAITS[t].fx.val]); });
+  (c.mods || []).forEach(function (x) { if (x.val) { var k = x.fade ? clamp((x.until - m) / Math.max(1, x.months), 0, 1) : 1; parts.push([x.label + ' <small>' + (x.until - m) + ' mo</small>', x.val * k]); } });
+  h += '<div class="psec"><div class="ct">' + ic('mom', 32) + 'Hype <b class="' + (hy >= 0 ? 'up' : 'down') + '">' + (hy >= 0 ? '+' : '') + hy.toFixed(1) + '×</b></div><div class="sub">Turns of revenue added to your valuation multiple. Only your founder, traits and recent decisions move it.</div>' +
+    (parts.length ? '<div class="prows">' + parts.map(function (p) { return '<div class="prow"><span>' + p[0] + '</span><b class="' + (p[1] >= 0 ? 'up' : 'down') + '">' + (p[1] >= 0 ? '+' : '') + p[1].toFixed(2) + '</b></div>'; }).join('') + '</div>' : '<div class="sub">Nothing is lifting your multiple right now.</div>') + '</div>';
+  // open decisions
+  if (c.pending.length) h += '<div class="psec"><div class="ct">' + ic('inbox', 32) + 'Waiting for you</div>' + c.pending.map(function (p) { var cd = g.cardOf(0, p); return '<div class="prow"><span>' + esc(cd ? cd.title : p.id) + '</span><small>' + Math.max(0, 3 - (m - p.m)) + ' mo before the board decides</small></div>'; }).join('') + '</div>';
+  // traits and the paths to them
+  h += '<div class="psec"><div class="ct">' + ic('operator', 32) + 'Traits <small>' + (c.traits || []).length + ' of ' + TRAIT_MAX + '; a new one past that pushes out the oldest</small></div><div class="ptraits">' +
+    ((c.traits || []).map(function (t) { return '<div class="ptr on"><b>' + esc(TRAITS[t].name) + '</b><small>' + esc(TRAITS[t].text) + '</small></div>'; }).join('') || '<div class="sub">None yet. Traits come from choosing the same way more than once.</div>') + '</div>';
+  var paths = Object.keys(TRAITS).filter(function (t) { return (c.traits || []).indexOf(t) < 0 && (c.deeds || {})[TRAITS[t].deed]; });
+  if (paths.length) h += '<div class="ptraits">' + paths.map(function (t) { var T = TRAITS[t], n = Math.min(T.n, c.deeds[T.deed]); return '<div class="ptr"><b>' + esc(T.name) + ' <small>' + n + '/' + T.n + '</small></b><div class="pbar"><i style="width:' + (n / T.n * 100) + '%"></i></div><small>' + esc(T.text) + (T.not && (c.traits || []).indexOf(T.not) >= 0 ? '. Replaces ' + esc(TRAITS[T.not].name) : '') + '</small></div>'; }).join('') + '</div>';
+  h += '</div>';
+  // effects running
+  var eff = (c.mods || []).filter(function (x) { return x.fx || x.sent; });
+  if (eff.length) h += '<div class="psec"><div class="ct">' + ic('policy', 32) + 'In effect</div>' + eff.map(function (x) { return '<div class="prow"><span>' + esc(x.label) + '</span><small>' + esc(g.fxText(0, x.fx).join(', ')) + ' · ' + (x.until - m) + ' mo left</small></div>'; }).join('') + '</div>';
+  // giving: money that buys goodwill where it is spent
+  var cd2 = c.giveCD > m, worst = g.townsFor(0, 'near', {}).sort(function (a, b) { return a.sentiment - b.sentiment; })[0];
+  h += '<div class="psec"><div class="ct">' + ic('dividend', 32) + 'Give' + (cd2 ? ' <small>again in ' + (c.giveCD - m) + ' mo</small>' : '') + '</div><div class="pgives">' +
+    (worst ? gBtn('town:' + worst.id, 'Fund ' + esc(worst.name), money(S) + ' · sentiment there ' + Math.round(worst.sentiment) + ', +15 for 3 years', cd2 || c.cash < S) : '') +
+    gBtn('foundation', 'Endow a foundation', '2% of your stake (' + money(c.stake * c.valuation * .02) + ') · every town +4 for 5 years', cd2 || c.stake < .05) + '</div><div class="cs">Each gift counts toward Philanthropist.</div></div>';
+  // history
+  if ((c.dlog || []).length) h += '<div class="psec"><div class="ct">' + ic('log', 32) + 'Decisions</div>' + c.dlog.slice(-12).reverse().map(function (x) { return '<div class="prow"><span><small>' + (START_YEAR + Math.floor(x.m / 12)) + '</small> ' + esc(x.title) + '</span><b>' + esc(x.choice) + (x.by ? ' <small>(the board)</small>' : '') + (x.note ? ' <small>' + x.note + '</small>' : '') + '</b></div>'; }).join('') + '</div>';
+  // rival founders
+  h += '<div class="psec"><div class="ct">' + ic('acquire', 32) + 'Rival founders</div>' + g.cos.filter(function (r) { return r.id && r.alive && r.founder; }).map(function (r) { var RF = FOUNDER[r.founder.id], last = (r.dlog || []).slice(-2).reverse();
+    return '<div class="prival">' + faceImg(r.founder, 56) + '<div><b style="color:' + CO_COL[r.id] + '">' + esc(r.name) + '</b> · ' + esc(r.founder.name) + ', ' + esc(RF.title) + ', ' + g.founderAge(r.id) + '<div class="sub">' + esc(RF.ability.name) + ': ' + esc(RF.ability.text) + '</div>' +
+      '<div class="sub">Traits: ' + (((r.traits || []).map(function (t) { return TRAITS[t].name; }).join(', ')) || 'none yet') + '</div>' + (last.length ? '<div class="sub">Lately: ' + last.map(function (x) { return esc(x.choice) + ' <small>(' + esc(x.title) + ')</small>'; }).join('; ') + '</div>' : '') + '</div></div>'; }).join('') + '</div>';
+  return h;
+};
+
+// ---------- styles (kept here so the module stays in one place) ----------
+(function () {
+  var css = '.fpick{margin:10px auto 4px;max-width:760px}.fph{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:6px}' +
+    '.fprow{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}.fpc{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 3px 7px;width:84px;opacity:.7}.fprow{flex-wrap:nowrap!important;gap:4px!important}.fpc b{font-size:11px!important;line-height:1.2}.fpc small{font-size:10px!important}.fpc.on{opacity:1;box-shadow:0 0 0 1px #e6c27a inset}.fpc b{font-size:12px}.fpc small{font-size:11px;color:var(--dim)}' +
+    '.fpd{margin-top:8px;font-size:13px;line-height:1.45;color:#dfe6ea}.fpd b{color:#fff4dc}' +
+    '.evbtns .evr span small.evs{display:block;font-size:12px;color:var(--dim);margin-top:2px;line-height:1.35}.evbtns .evr span{display:block}' +
+    '.pcard{display:flex;gap:14px;align-items:center;margin:6px 0 10px}.pcard h2{margin:0}.pinfo .pab{margin-top:5px;font-size:13px;display:flex;align-items:center;gap:6px}.pgive{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 12px;text-align:left;flex:1}.pgive small{color:var(--dim);font-size:12px}.pgives{display:flex;gap:8px}.pab b{color:#fff4dc}' +
+    '.psec{margin:10px 0;padding-top:8px;border-top:1px solid rgba(255,255,255,.07)}.psec .ct{display:flex;align-items:center;gap:8px;margin-bottom:6px}.psec .ct small{color:var(--dim);font-weight:400}' +
+    '.prow{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:2px 0}.prow small{color:var(--dim)}.up{color:#8fe3a3}.down{color:#ff9a7a}' +
+    '.ptraits{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}.ptr{padding:6px 8px;border-radius:6px;background:rgba(255,255,255,.03);font-size:12px}.ptr.on{background:rgba(230,194,122,.1);box-shadow:0 0 0 1px rgba(230,194,122,.35) inset}.ptr b{display:block;font-size:13px}.ptr small{color:var(--dim)}' +
+    '.pbar{height:4px;background:rgba(255,255,255,.08);border-radius:2px;margin:3px 0}.pbar i{display:block;height:100%;background:#e6c27a;border-radius:2px}' +
+    '.prival{display:flex;gap:10px;align-items:flex-start;margin:6px 0}.pface{flex:none}.ctr[data-k="mom"] .pface{width:30px;height:30px}';
+  var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+})();
 
 ;
 // ===================== ABUNDANCE II — 3D map boot: load, switch, fall back =====================
