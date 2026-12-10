@@ -1076,6 +1076,7 @@ body.cheats-open #inspector,body.cheats-open #outliner{transform:translateX(calc
 .tbl.dense td.wrap,.tbl.dense td.eff{white-space:normal;text-align:left;line-height:16px}
 .tbl.dense td.eff{color:var(--dim);font-size:12px}
 .tbl.dense td.nw{white-space:nowrap}
+@media (max-width:1366px){#sheet .tbl.dense th,#sheet .tbl.dense td{padding-left:4px;padding-right:4px}}
 .tbl.dense td .z{font-size:12px;line-height:14px}
 .tbl.dense td>div.z{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
 .tbl.dense tr.dim td{opacity:.55}
@@ -1285,7 +1286,7 @@ button.big.sm{white-space:nowrap;font-size:12px;padding:8px 10px}
 #inspector .ct.ih{margin:9px 0 1px;font-size:12px}
 #inspector .mkt.ih{margin-top:1px}
 #inspector .mkt.ih td{padding:2px 2px;white-space:nowrap}
-#inspector .mkt.ih td:first-child{overflow:hidden;text-overflow:ellipsis;max-width:190px}
+#inspector .mkt.ih td:first-child{overflow:hidden;text-overflow:ellipsis;max-width:0;width:100%}
 #inspector .mkt.ih td img.gi{margin:-8px 2px -8px -6px;vertical-align:middle}
 #inspector .mkt.ih td .z{font-size:12px}
 .hfix{display:grid;grid-template-columns:1fr auto;gap:1px 8px;align-items:center;margin-top:9px;padding:6px 0 0;border-top:1px solid rgba(0,0,0,.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.05);font-size:12.5px}
@@ -1298,6 +1299,15 @@ button.big.sm{white-space:nowrap;font-size:12px;padding:8px 10px}
 .ftabs{flex-wrap:nowrap}
 #sheet .ftabs .tb{padding:5px 8px 6px;letter-spacing:.05em;flex:none}
 #inspector .r.ship>span{flex:none;white-space:nowrap;align-self:flex-start}
+/* Keybindings (menu): one row per action, its keys as buttons */
+.kbt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 12px;align-items:center}
+.kbn{font-size:13px;color:#d6dfe3}
+.kbs{display:inline-flex;gap:4px;align-items:center;justify-self:end;flex-wrap:wrap}
+.kbk{min-width:26px;height:24px;padding:0 7px;font-size:12px;cursor:pointer}
+.kbk.on{color:var(--gold-hi);border-color:var(--gold-hi)}
+.kbk.kba{color:var(--mute)}
+.kbr{height:24px;padding:0 8px;font-size:12px;color:var(--mute)}
+.kbf{margin-top:10px;display:flex;justify-content:flex-end}
 </style></head>
 <body>
 <canvas id="cv"></canvas>
@@ -1319,7 +1329,7 @@ button.big.sm{white-space:nowrap;font-size:12px;padding:8px 10px}
   <div id="pops"></div>
   <div id="news" class="panel"><div id="newsBug" aria-hidden="true"><i data-ic="bug"></i><b>ABN</b><span>Live</span></div><div id="ticker"></div></div>
   <div id="tip" class="panel hidden"></div>
-  <div id="menu" class="panel hidden"><button data-m="save">Save now</button><button data-m="report">Copy run report</button><button data-m="help">Controls</button><button data-m="motion">Calm: fewer pop-ups</button><button data-m="map3d">Map: 3D</button><button data-m="gfx">Graphics: Medium</button><button data-m="cheats">Cheats: Off</button><button data-m="title">Main menu</button><div id="menuSnd"></div></div>
+  <div id="menu" class="panel hidden"><button data-m="save">Save now</button><button data-m="report">Copy run report</button><button data-m="help">Controls</button><button data-m="keys">Keybindings</button><button data-m="confirm">Confirm raise and acquire: On</button><button data-m="motion">Calm: fewer pop-ups</button><button data-m="map3d">Map: 3D</button><button data-m="gfx">Graphics: Medium</button><button data-m="cheats">Cheats: Off</button><button data-m="title">Main menu</button><div id="menuSnd"></div></div>
   <div id="advisors" class="panel hidden"></div>
   <div id="cfm" class="panel hidden" role="dialog" aria-modal="true"></div>
   <div id="helpBack" class="hidden"></div><div id="help" class="panel hidden"></div>
@@ -1360,18 +1370,22 @@ var SUNF = [0, .9, .9, .6, 1.3, 1.3, .9, .5], WINDF = [0, 1.3, .9, .5, .6, .6, 1
 // ---------- goods & markets ----------
 // Goods in chain order. Tier (GTIER): 0 raw (extracted), 1 intermediate (refined from raw), 2 component, 3 final product.
 var GOODS = ['energy', 'metals', 'silicon', 'lithium', 'rare', 'copper', 'chips', 'batteries', 'steel', 'propellant', 'motors', 'engines', 'satellites', 'compute', 'ships',
-  'inverters', 'accel', 'devices', 'humanoids', 'vehicles', 'gridpacks', 'roofs', 'terminals', 'models', 'implants', 'rides', 'charging', 'habitats'];
+  'inverters', 'accel', 'devices', 'humanoids', 'vehicles', 'gridpacks', 'roofs', 'terminals', 'models', 'implants', 'rides', 'charging', 'habitats',
+  'aluminium', 'castings', 'cathode', 'solarglass'];
 var GNAME = { energy: 'Energy', metals: 'Metals', silicon: 'Silicon', lithium: 'Lithium', rare: 'Rare Earths', chips: 'Chips', batteries: 'Batteries', steel: 'Steel', propellant: 'Propellant',
   motors: 'Drive Units', engines: 'Engines', satellites: 'Satellites', compute: 'Compute', ships: 'Lift Ships', devices: 'Devices', humanoids: 'Humanoids', vehicles: 'Vehicles',
   gridpacks: 'Gridpacks', roofs: 'Solar Roofs', terminals: 'Sat Terminals', models: 'AI Models', implants: 'Neural Implants',
-  copper: 'Copper', inverters: 'Inverters', accel: 'AI Accelerators', rides: 'Robotaxi Rides', charging: 'EV Charging', habitats: 'Habitat Modules' };
+  copper: 'Copper', inverters: 'Inverters', accel: 'AI Accelerators', rides: 'Robotaxi Rides', charging: 'EV Charging', habitats: 'Habitat Modules',
+  aluminium: 'Aluminium', castings: 'Structural Castings', cathode: 'Cathode Material', solarglass: 'Solar Glass' };
 var GCOL = { energy: '#ffd36b', metals: '#c7a58a', silicon: '#e9e2cf', lithium: '#7fe6d6', chips: '#8fb8ff', batteries: '#8ff0a4', devices: '#ff9fc6', humanoids: '#f4f7fb', compute: '#b59cff',
   rare: '#e0896a', steel: '#cdd6e0', propellant: '#7fc8ff', motors: '#ffb35c', engines: '#ff7a4c', satellites: '#a6d8f5', ships: '#dfe8f0', vehicles: '#ff6a8a', gridpacks: '#5fe0a0',
   roofs: '#8aa8d0', terminals: '#6cd0c0', models: '#d29bff', implants: '#ffc8dc',
-  copper: '#c9733f', inverters: '#c4e86a', accel: '#5f7dff', rides: '#58e0ff', charging: '#2fb86a', habitats: '#e8d2a8' };
+  copper: '#c9733f', inverters: '#c4e86a', accel: '#5f7dff', rides: '#58e0ff', charging: '#2fb86a', habitats: '#e8d2a8',
+  aluminium: '#d6dee6', castings: '#a7a29a', cathode: '#8a74c8', solarglass: '#9be3f0' };
 var GTIER = { energy: 0, metals: 0, silicon: 0, lithium: 0, rare: 0, chips: 1, batteries: 1, steel: 1, propellant: 1, motors: 2, engines: 2, satellites: 2, compute: 2, ships: 2,
   devices: 3, humanoids: 3, vehicles: 3, gridpacks: 3, roofs: 3, terminals: 3, models: 3, implants: 3,
-  copper: 0, inverters: 2, accel: 2, rides: 3, charging: 3, habitats: 3 };
+  copper: 0, inverters: 2, accel: 2, rides: 3, charging: 3, habitats: 3,
+  aluminium: 1, castings: 2, cathode: 1, solarglass: 1 };
 var GTIER_NAME = ['Raw', 'Intermediate', 'Component', 'Final'];
 // the UI's three-tier view (outliner, flows, goods table): raw 0, intermediate and component 1, final 2
 var GOODS_TIERS = {}; for (var _gt in GTIER) GOODS_TIERS[_gt] = [0, 1, 1, 2][GTIER[_gt]];
@@ -1383,6 +1397,7 @@ var MKT = {
   satellites: [165, 4, .07, .8, .75], ships: [1400, 1, .06, .7, .7], vehicles: [175, 14, .045, 1, .8], gridpacks: [150, 9, .07, .9, .75], roofs: [52, 12, .05, 1.1, .75],
   terminals: [52, 12, .07, 1, .75], models: [340, 4, .09, .8, .7], implants: [420, 4, .05, .6, .6],
   copper: [9, 60, .05, .9, .8], inverters: [45, 14, .07, .8, .75], accel: [160, 6, .1, .7, .7], rides: [18, 40, .1, 1, .6], charging: [5.5, 60, .08, .8, .7], habitats: [320, 3, .08, .7, .6],
+  aluminium: [22, 50, .045, .9, .8], castings: [70, 10, .06, .9, .75], cathode: [32, 30, .07, .8, .75], solarglass: [14, 40, .06, .9, .8],
 };
 // demand per unit of town income index (the households that earn wages are the customers)
 var POPD = { energy: .07, devices: .05, compute: .06, humanoids: .004, vehicles: .004, roofs: .005, terminals: .004, models: .001, implants: .0008, rides: .03, charging: .04 };
@@ -1405,39 +1420,47 @@ var B = {
   wind: { name: 'Wind Array', cost: 600, months: 3, up: 2.5, jobs: .1, gen: 'wind', base: 18, on: 'windy', cat: 'power' },
   smr: { name: 'Modular Reactor', cost: 13200, months: 14, up: 20.0, jobs: .6, energy: 260, on: 'flat', tech: 't_smr', cat: 'power' },
   fusion: { name: 'Fusion Plant', cost: 36000, months: 20, up: 50.0, jobs: .5, energy: 1000, on: 'flat', tech: 't_fusion', cat: 'power' },
-  geo: { name: 'Geothermal Plant', cost: 4800, months: 8, up: 10.0, jobs: .3, energy: 70, on: 'hills', tech: 't_geo', cat: 'power' },
+  geo: { name: 'Geothermal Plant', cost: 3200, months: 8, up: 10.0, jobs: .3, energy: 100, on: 'hills', tech: 't_geo', cat: 'power' },
   mine: { name: 'Mine', cost: 900, months: 4, up: 7.5, jobs: 1.2, energy: -4, out: { metals: 12 }, on: 'ore', cat: 'extraction' },
   silica: { name: 'Silica Works', cost: 720, months: 3, up: 5.0, jobs: .8, energy: -3, out: { silicon: 12 }, on: 'sand', cat: 'extraction' },
   lithium: { name: 'Lithium Field', cost: 1080, months: 4, up: 7.5, jobs: .8, energy: -5, out: { lithium: 8 }, on: 'salt', tech: 't_batt', cat: 'extraction' },
   rareworks: { name: 'Rare Earth Works', cost: 1500, months: 5, up: 9.0, jobs: 1.0, energy: -8, out: { rare: 6 }, on: 'ore', tech: 't_motor', cat: 'extraction', look: 'mine' },
   coppermine: { name: 'Copper Mine', cost: 1300, months: 4, up: 8.0, jobs: 1.1, energy: -6, out: { copper: 10 }, on: 'ore', tech: 't_copper', cat: 'extraction', look: 'mine' },
-  recycler: { name: 'Urban Recycler', cost: 2100, months: 5, up: 9.0, jobs: 1.4, energy: -6, out: { metals: 4, lithium: 2, rare: 1 }, on: 'town', tech: 't_recycle', cat: 'extraction' },
+  recycler: { name: 'Urban Recycler', cost: 1000, months: 5, up: 9.0, jobs: 1.4, energy: -6, out: { metals: 6, lithium: 3, rare: 2 }, on: 'town', tech: 't_recycle', cat: 'extraction' },
   fab: { name: 'Chip Fab', cost: 4200, months: 8, up: 25.0, jobs: 2, energy: -30, inp: { silicon: 10 }, out: { chips: 5 }, on: 'flat', cat: 'industry' },
-  gigafab: { name: 'Gigafab', cost: 19800, months: 14, up: 80.0, jobs: 3, energy: -90, inp: { silicon: 30 }, out: { chips: 22 }, on: 'flat', tech: 't_highna', cat: 'industry' },
+  gigafab: { name: 'Gigafab', cost: 16000, months: 14, up: 80.0, jobs: 3, energy: -90, inp: { silicon: 30 }, out: { chips: 28 }, on: 'flat', tech: 't_highna', cat: 'industry' },
   battery: { name: 'Battery Plant', cost: 2700, months: 6, up: 15.0, jobs: 1.6, energy: -15, inp: { lithium: 6, metals: 4 }, out: { batteries: 6 }, on: 'flat', tech: 't_batt', cat: 'industry' },
-  cellgiga: { name: 'Cell Gigafactory', cost: 12000, months: 12, up: 60.0, jobs: 2.5, energy: -60, inp: { lithium: 16, metals: 10 }, out: { batteries: 28 }, on: 'flat', tech: 't_drycell', cat: 'industry', look: 'gigafab' },
+  cathodeworks: { name: 'Cathode Refinery', cost: 2200, months: 6, up: 12.0, jobs: 1, energy: -15, inp: { lithium: 3, metals: 2 }, out: { cathode: 4 }, on: 'flat', tech: 't_cathode', cat: 'industry', look: 'devices' },
+  cellgiga: { name: 'Cell Gigafactory', cost: 12000, months: 12, up: 60.0, jobs: 2.5, energy: -60, inp: { lithium: 16, metals: 10 }, out: { batteries: 34 }, on: 'flat', tech: 't_drycell', cat: 'industry', look: 'gigafab' },
+  glassworks: { name: 'Solar Glass Works', cost: 1400, months: 5, up: 8.0, jobs: .8, energy: -15, inp: { silicon: 4 }, out: { solarglass: 6 }, on: 'flat', tech: 't_solarglass', cat: 'industry', look: 'silica' },
   steelmill: { name: 'Steel Mill', cost: 2400, months: 6, up: 12.0, jobs: 1.4, energy: -30, inp: { metals: 8 }, out: { steel: 7 }, on: 'flat', tech: 't_steel', cat: 'industry', look: 'battery' },
+  alsmelter: { name: 'Aluminium Smelter', cost: 2400, months: 6, up: 12.0, jobs: 1, energy: -45, inp: { metals: 6 }, out: { aluminium: 8 }, on: 'flat', tech: 't_smelt', cat: 'industry', look: 'battery' },
   propplant: { name: 'Propellant Plant', cost: 1500, months: 5, up: 8.0, jobs: .4, energy: -40, out: { propellant: 14 }, on: 'water', tech: 't_methalox', cat: 'industry', look: 'smr' },
   motorplant: { name: 'Drive Unit Plant', cost: 3000, months: 6, up: 14.0, jobs: 1.6, energy: -10, inp: { steel: 2, rare: 2, chips: 1 }, out: { motors: 5 }, on: 'flat', tech: 't_motor', cat: 'industry', look: 'devices' },
   engineworks: { name: 'Engine Works', cost: 6000, months: 10, up: 30.0, jobs: 2, energy: -25, inp: { steel: 4, chips: 3, rare: 1 }, out: { engines: 2 }, on: 'flat', tech: 't_methalox', cat: 'industry', look: 'fab' },
+  castpress: { name: 'Casting Press Works', cost: 3000, months: 7, up: 14.0, jobs: 1.2, energy: -20, inp: { aluminium: 4 }, out: { castings: 4 }, on: 'flat', tech: 't_casting', cat: 'industry', look: 'fab' },
   invplant: { name: 'Inverter Plant', cost: 3000, months: 6, up: 12.0, jobs: 1.5, energy: -12, inp: { copper: 2, silicon: 3, chips: 1 }, out: { inverters: 5 }, on: 'flat', tech: 't_inverter', cat: 'industry', look: 'devices' },
   dc: { name: 'Datacenter', cost: 6000, months: 8, up: 35.0, jobs: .4, energy: -45, inp: { chips: 2 }, out: { compute: 40 }, on: 'water', tech: 't_hyper', cat: 'compute' },
   accelfab: { name: 'Accelerator Fab', cost: 6000, months: 10, up: 30.0, jobs: 1.2, energy: -40, inp: { chips: 4, copper: 1 }, out: { accel: 3 }, on: 'flat', tech: 't_accel', cat: 'compute', look: 'fab' },
   devices: { name: 'Device Assembly', cost: 2400, months: 5, up: 12.5, jobs: 3, energy: -8, inp: { chips: 3, batteries: 2, metals: 2 }, out: { devices: 12 }, on: 'flat', tech: 't_batt', cat: 'products' },
   robot: { name: 'Humanoid Works', cost: 5400, months: 8, up: 30.0, jobs: 3, energy: -20, inp: { motors: 2, chips: 3, batteries: 3 }, out: { humanoids: 5 }, on: 'flat', tech: 't_human', cat: 'products' },
+  castbot: { name: 'Cast-Frame Humanoid Works', cost: 6000, months: 8, up: 30.0, jobs: 3, energy: -20, inp: { castings: 1, chips: 3, motors: 2, batteries: 1 }, out: { humanoids: 7 }, on: 'flat', tech: 't_castbot', cat: 'products', look: 'robot' },
   evworks: { name: 'Vehicle Works', cost: 6600, months: 10, up: 30.0, jobs: 4, energy: -20, inp: { batteries: 4, motors: 2, steel: 3, chips: 2 }, out: { vehicles: 4 }, on: 'flat', tech: 't_ev', cat: 'products', look: 'gigafab' },
+  castline: { name: 'Cast-Body Vehicle Line', cost: 7500, months: 12, up: 35.0, jobs: 3, energy: -25, inp: { castings: 2, batteries: 4, motors: 2, chips: 1 }, out: { vehicles: 6 }, on: 'flat', tech: 't_castline', cat: 'products', look: 'gigafab' },
   packline: { name: 'Gridpack Line', cost: 4200, months: 7, up: 18.0, jobs: 1.8, energy: -12, inp: { batteries: 6, steel: 1, chips: 1 }, out: { gridpacks: 3 }, on: 'flat', tech: 't_storage', cat: 'products', look: 'battery' },
+  structpack: { name: 'Structural Pack Line', cost: 4200, months: 8, up: 20.0, jobs: 1.6, energy: -20, inp: { cathode: 3, castings: 1 }, out: { batteries: 14 }, on: 'flat', tech: 't_structpack', cat: 'products', look: 'battery' },
   megafactory: { name: 'Megafactory', cost: 10000, months: 12, up: 35.0, jobs: 2.2, energy: -30, inp: { batteries: 8, inverters: 2 }, out: { gridpacks: 5 }, on: 'flat', tech: 't_megapack', cat: 'products', look: 'battery' },
   roofworks: { name: 'Solar Roof Works', cost: 3000, months: 6, up: 12.0, jobs: 2.5, energy: -8, inp: { silicon: 6, steel: 1, batteries: 1 }, out: { roofs: 5 }, on: 'flat', tech: 't_roof', cat: 'products', look: 'silica' },
+  glassroof: { name: 'Glass Roof Line', cost: 3600, months: 6, up: 12.0, jobs: 2.2, energy: -8, inp: { solarglass: 3, aluminium: 1, batteries: 1 }, out: { roofs: 6 }, on: 'flat', tech: 't_glassroof', cat: 'products', look: 'silica' },
   termfab: { name: 'Terminal Factory', cost: 2700, months: 5, up: 10.0, jobs: 2, energy: -6, inp: { chips: 1, steel: 1, metals: 1 }, out: { terminals: 5 }, on: 'flat', tech: 't_terminal', cat: 'products', look: 'devices' },
   charger: { name: 'Supercharger Station', cost: 2400, months: 4, up: 10.0, jobs: .2, energy: -40, inp: { inverters: 1, gridpacks: .2 }, out: { charging: 40 }, on: 'town3', tech: 't_charger', cat: 'mobility', look: 'solar' },
   robotaxi: { name: 'Robotaxi Depot', cost: 5000, months: 8, up: 20.0, jobs: 1.0, energy: -10, inp: { vehicles: 1, accel: .5, models: .2 }, out: { rides: 30 }, on: 'town3', tech: 't_robotaxi', cat: 'mobility', look: 'hub' },
   training: { name: 'Training Cluster', cost: 12000, months: 12, up: 50.0, jobs: .5, energy: -60, inp: { compute: 80 }, out: { models: 4 }, on: 'flat', tech: 't_frontier', cat: 'compute', look: 'dc' },
-  supercluster: { name: 'Supercluster', cost: 22000, months: 14, up: 70.0, jobs: .6, energy: -100, inp: { compute: 60, accel: 1 }, out: { models: 5 }, on: 'water', tech: 't_colossus', cat: 'compute', look: 'dc' },
+  supercluster: { name: 'Supercluster', cost: 22000, months: 14, up: 70.0, jobs: .6, energy: -100, inp: { compute: 60, accel: 1 }, out: { models: 7 }, on: 'water', tech: 't_colossus', cat: 'compute', look: 'dc' },
   lab: { name: 'Model Lab', cost: 9000, months: 10, up: 40.0, jobs: .6, energy: -35, inp: { compute: 60 }, research: .35, on: 'flat', tech: 't_models', cat: 'compute' },
   clinic: { name: 'Neurotech Clinic', cost: 7200, months: 12, up: 35.0, jobs: 1.5, energy: -10, inp: { chips: 2, models: 1, batteries: 1 }, out: { implants: 2 }, reg: true, on: 'town3', tech: 't_bci', cat: 'compute', look: 'lab' },
   satline: { name: 'Satellite Line', cost: 4800, months: 8, up: 22.0, jobs: 1.5, energy: -15, inp: { chips: 4, batteries: 2, steel: 2 }, out: { satellites: 3 }, on: 'flat', tech: 't_sat', cat: 'space', look: 'fab' },
-  habworks: { name: 'Habitat Works', cost: 7000, months: 10, up: 30.0, jobs: 2.0, energy: -20, inp: { steel: 6, gridpacks: 1, inverters: 2 }, out: { habitats: 2 }, on: 'water', tech: 't_habitat', cat: 'space', look: 'gigafab' },
+  habworks: { name: 'Habitat Works', cost: 7000, months: 10, up: 30.0, jobs: 2.0, energy: -20, inp: { steel: 6, gridpacks: 1, inverters: 2 }, out: { habitats: 2 }, on: 'flat', tech: 't_habitat', cat: 'space', look: 'gigafab' },
   rocketyard: { name: 'Rocket Yard', cost: 9000, months: 12, up: 40.0, jobs: 2.5, energy: -20, inp: { steel: 12, engines: 3 }, out: { ships: 1 }, on: 'water', tech: 't_rocket', cat: 'space', look: 'launch' },
   launch: { name: 'Launch Complex', cost: 10800, months: 12, up: 50.0, jobs: 1.5, energy: -20, inp: { propellant: 12, ships: .2 }, payload: { satellites: SATS_PER_LAUNCH * .5 }, launch: true, on: 'beach', tech: 't_rocket', cat: 'space' },
   city: { name: 'Abundance City', cost: 40000, months: 18, up: 100.0, jobs: .5, energy: -80, on: 'flat', tech: 'm_city', mega: 26, cat: 'space' },
@@ -1447,8 +1470,59 @@ for (var _bt in B) { if (!B[_bt].look) B[_bt].look = _bt; }
 // cat keys match the UI's construction tabs (construct.js BCATS); 'products' is the one new tab
 var CAT_ORDER = ['network', 'power', 'extraction', 'industry', 'products', 'mobility', 'compute', 'space'];
 var CAT_NAME = { network: 'Network', power: 'Power', extraction: 'Extraction', industry: 'Industry', products: 'Products', mobility: 'Mobility', compute: 'Compute and AI', space: 'Space and megaprojects' };
-var BUILD_ORDER = ['hub', 'portal', 'solar', 'wind', 'geo', 'smr', 'fusion', 'mine', 'silica', 'lithium', 'rareworks', 'coppermine', 'recycler', 'fab', 'gigafab', 'battery', 'cellgiga', 'steelmill', 'propplant',
-  'motorplant', 'engineworks', 'invplant', 'devices', 'robot', 'evworks', 'packline', 'megafactory', 'roofworks', 'termfab', 'charger', 'robotaxi', 'dc', 'accelfab', 'training', 'supercluster', 'lab', 'clinic', 'satline', 'habworks', 'rocketyard', 'launch', 'city', 'elevator'];
+var BUILD_ORDER = [
+  'hub',
+  'portal',
+  'solar',
+  'wind',
+  'geo',
+  'smr',
+  'fusion',
+  'mine',
+  'silica',
+  'lithium',
+  'rareworks',
+  'coppermine',
+  'recycler',
+  'fab',
+  'gigafab',
+  'battery',
+  'cathodeworks',
+  'cellgiga',
+  'glassworks',
+  'steelmill',
+  'alsmelter',
+  'propplant',
+  'motorplant',
+  'engineworks',
+  'castpress',
+  'invplant',
+  'devices',
+  'robot',
+  'castbot',
+  'evworks',
+  'castline',
+  'packline',
+  'structpack',
+  'megafactory',
+  'roofworks',
+  'glassroof',
+  'termfab',
+  'charger',
+  'robotaxi',
+  'dc',
+  'accelfab',
+  'training',
+  'supercluster',
+  'lab',
+  'clinic',
+  'satline',
+  'habworks',
+  'rocketyard',
+  'launch',
+  'city',
+  'elevator'
+];
 var HUB_RANGE = [2, 3, 3, 4, 5], HUB_CAP = [60, 130, 240, 400, 640], HUB_LINK = [6, 7, 8, 9, 10];
 // ---------- freight network (econ.js freightAssign) ----------
 // The land caps how big a hub (or HQ) can grow: highest level by terrain, in T order
@@ -1514,6 +1588,12 @@ var TECH = [
   { id: 't_leach', tree: 'energy', branch: 'Energy', tier: 1, name: 'Heap Leaching', cost: 2000, months: 12, req: ['t_copper'], fx: 'Copper Mine output ×1.4', eff: { out: { coppermine: 1.4 } } },
   { id: 't_sicwafer', tree: 'energy', branch: 'Energy', tier: 2, name: '200 mm SiC Wafers', cost: 3600, months: 15, req: ['t_inverter'], fx: 'Inverter Plant output ×1.4', eff: { out: { invplant: 1.4 } } },
   { id: 't_bidir', tree: 'energy', branch: 'Energy', tier: 3, name: 'Bidirectional Charging', cost: 5200, months: 18, req: ['t_charger', 't_vpp'], fx: 'EV charging sells for 15% more: parked cars firm the grid', eff: { prem: { charging: .15 } } },
+  { id: 't_solarglass', tree: 'energy', branch: 'Energy', tier: 1, name: 'Solar Glass', cost: 1600, months: 12, req: ['t_perov'], fx: 'Solar Glass Works: silicon into low-iron solar glass' },
+  { id: 't_glassroof', tree: 'energy', branch: 'Energy', tier: 2, name: 'Glass-Clad Roofs', cost: 3600, months: 15, req: ['t_solarglass', 't_roof'], fx: 'Glass Roof Line: solar glass, aluminium and cells into roofs' },
+  { id: 't_floatglass', tree: 'energy', branch: 'Energy', tier: 2, name: 'Float-Line Glass', cost: 3200, months: 15, req: ['t_solarglass'], fx: 'Solar Glass Works output ×1.3', eff: { out: { glassworks: 1.3 } } },
+  { id: 't_lowiron', tree: 'energy', branch: 'Energy', tier: 2, name: 'Thin Low-Iron Glass', cost: 3000, months: 15, req: ['t_solarglass'], fx: 'Solar Glass Works need 30% less silicon', eff: { inp: { glassworks: { silicon: .7 } } } },
+  { id: 't_glassfurnace', tree: 'energy', branch: 'Energy', tier: 2, name: 'Electric Glass Furnaces', cost: 3200, months: 15, req: ['t_solarglass', 't_gan'], fx: 'Solar Glass Works −30% energy', eff: { euse: { glassworks: .7 } } },
+  { id: 't_frameless', tree: 'energy', branch: 'Energy', tier: 3, name: 'Frameless Glass Roofs', cost: 5200, months: 18, req: ['t_glassroof'], fx: 'Glass Roof Lines need half the aluminium', eff: { inp: { glassroof: { aluminium: .5 } } } },
   // ---- silicon & AI
   { id: 't_hyper', tree: 'compute', branch: 'Silicon & AI', tier: 0, name: 'Hyperscale Compute', cost: 2000, months: 15, req: [], fx: 'Datacenters' },
   { id: 't_euv', tree: 'compute', branch: 'Silicon & AI', tier: 1, name: '2 nm Lithography', cost: 3600, months: 18, req: ['t_hyper'], fx: 'Chip output ×1.6', eff: { out: { fab: 1.6 } } },
@@ -1551,6 +1631,20 @@ var TECH = [
   { id: 't_v4charge', tree: 'auto', branch: 'Batteries & Vehicles', tier: 3, name: 'V4 Charging Cabinets', cost: 5000, months: 18, req: ['t_charger'], fx: 'Supercharger output ×1.5', eff: { out: { charger: 1.5 } } },
   { id: 't_cybercab', tree: 'auto', branch: 'Batteries & Vehicles', tier: 4, name: 'Purpose-Built Cabs', cost: 9000, months: 27, req: ['t_robotaxi', 't_unboxed'], fx: 'Robotaxi Depots need 40% fewer vehicles', eff: { inp: { robotaxi: { vehicles: .6 } } } },
   { id: 't_ridenet', tree: 'auto', branch: 'Batteries & Vehicles', tier: 4, name: 'Unsupervised Autonomy', cost: 9000, months: 24, req: ['t_robotaxi', 't_autonomy'], fx: 'Robotaxi rides sell for 30% more', eff: { prem: { rides: .3 } } },
+  { id: 't_cathode', tree: 'auto', branch: 'Batteries & Vehicles', tier: 1, name: 'Cathode Chemistry', cost: 1800, months: 12, req: ['t_batt'], fx: 'Cathode Refinery: lithium and metals into cathode material' },
+  { id: 't_casting', tree: 'auto', branch: 'Batteries & Vehicles', tier: 2, name: 'High-Pressure Die Casting', cost: 4000, months: 18, req: ['t_smelt', 't_ev'], fx: 'Casting Press Works: aluminium into large structural castings' },
+  { id: 't_castline', tree: 'auto', branch: 'Batteries & Vehicles', tier: 3, name: 'Cast-Body Vehicles', cost: 7000, months: 21, req: ['t_casting', 't_gigacast'], fx: 'Cast-Body Vehicle Line: castings instead of steel, more vehicles per line' },
+  { id: 't_structpack', tree: 'auto', branch: 'Batteries & Vehicles', tier: 3, name: 'Structural Battery Packs', cost: 6000, months: 21, req: ['t_casting', 't_cathode'], fx: 'Structural Pack Line: cathode and castings into batteries' },
+  { id: 't_bigpress', tree: 'auto', branch: 'Batteries & Vehicles', tier: 3, name: 'Ten-Thousand-Ton Presses', cost: 6000, months: 21, req: ['t_casting'], fx: 'Casting Press Works output ×1.3', eff: { out: { castpress: 1.3 } } },
+  { id: 't_castalloy', tree: 'auto', branch: 'Batteries & Vehicles', tier: 3, name: 'Heat-Treat-Free Alloys', cost: 5600, months: 18, req: ['t_casting'], fx: 'Casting Press Works need 25% less aluminium', eff: { inp: { castpress: { aluminium: .75 } } } },
+  { id: 't_diecool', tree: 'auto', branch: 'Batteries & Vehicles', tier: 3, name: 'Rapid Die Cooling', cost: 5000, months: 18, req: ['t_casting'], fx: 'Casting Press Works −30% energy', eff: { euse: { castpress: .7 } } },
+  { id: 't_lfpcathode', tree: 'auto', branch: 'Batteries & Vehicles', tier: 2, name: 'Continuous Cathode Kilns', cost: 4000, months: 18, req: ['t_cathode'], fx: 'Cathode Refinery output ×1.3', eff: { out: { cathodeworks: 1.3 } } },
+  { id: 't_lowli', tree: 'auto', branch: 'Batteries & Vehicles', tier: 2, name: 'Low-Lithium Cathodes', cost: 4400, months: 18, req: ['t_cathode'], fx: 'Cathode Refineries need 40% less lithium', eff: { inp: { cathodeworks: { lithium: .6 } } } },
+  { id: 't_cathrecycle', tree: 'auto', branch: 'Batteries & Vehicles', tier: 2, name: 'Direct Cathode Recycling', cost: 4000, months: 18, req: ['t_cathode', 't_recycle'], fx: 'Cathode Refineries need half the metals', eff: { inp: { cathodeworks: { metals: .5 } } } },
+  { id: 't_onepiece', tree: 'auto', branch: 'Batteries & Vehicles', tier: 4, name: 'One-Piece Underbody', cost: 9000, months: 24, req: ['t_castline'], fx: 'Cast-Body Vehicle Line output ×1.25', eff: { out: { castline: 1.25 } } },
+  { id: 't_zonal', tree: 'auto', branch: 'Batteries & Vehicles', tier: 4, name: 'Zonal Wiring', cost: 8000, months: 24, req: ['t_castline'], fx: 'Cast-Body Vehicle Lines need half the chips', eff: { inp: { castline: { chips: .5 } } } },
+  { id: 't_celltobody', tree: 'auto', branch: 'Batteries & Vehicles', tier: 4, name: 'Cell-to-Body Packs', cost: 8000, months: 24, req: ['t_structpack'], fx: 'Structural Pack Line output ×1.3', eff: { out: { structpack: 1.3 } } },
+  { id: 't_packcast', tree: 'auto', branch: 'Batteries & Vehicles', tier: 4, name: 'Integrated Pack Trays', cost: 7600, months: 21, req: ['t_structpack'], fx: 'Structural Pack Lines need half the castings', eff: { inp: { structpack: { castings: .5 } } } },
   // ---- robotics
   { id: 't_motor', tree: 'robotics', branch: 'Robotics', tier: 0, name: 'Electric Drive Units', cost: 1400, months: 12, req: [], fx: 'Rare Earth Works on ore, Drive Unit Plant' },
   { id: 't_human', tree: 'robotics', branch: 'Robotics', tier: 1, name: 'Humanoid Platform', cost: 2800, months: 18, req: ['t_batt', 't_motor'], fx: 'Humanoid Works' },
@@ -1561,6 +1655,9 @@ var TECH = [
   { id: 't_gen3', tree: 'robotics', branch: 'Robotics', tier: 3, name: 'General Humanoid', cost: 16000, months: 36, req: ['t_dext', 't_photon'], fx: '3× work, works output ×1.5', eff: { out: { robot: 1.5 } } },
   { id: 't_selfrep', tree: 'robotics', branch: 'Robotics', tier: 4, name: 'Self-Replicating Lines', cost: 22000, months: 36, req: ['t_gen3', 't_unboxed'], fx: 'Humanoid Works output ×1.5, upkeep −30%', eff: { out: { robot: 1.5 }, up: { robot: .7 } } },
   { id: 't_cobot', tree: 'robotics', branch: 'Robotics', tier: 2, name: 'Humanoid Line Workers', cost: 3600, months: 15, req: ['t_human', 't_inverter'], fx: 'Inverter Plants, Accelerator Fabs and Megafactories: upkeep −30%', eff: { up: { invplant: .7, accelfab: .7, megafactory: .7 } } },
+  { id: 't_castbot', tree: 'robotics', branch: 'Robotics', tier: 3, name: 'Cast-Frame Humanoids', cost: 6000, months: 21, req: ['t_casting', 't_human'], fx: 'Cast-Frame Humanoid Works: castings replace most of the cells' },
+  { id: 't_monocoque', tree: 'robotics', branch: 'Robotics', tier: 4, name: 'Monocoque Humanoids', cost: 8000, months: 24, req: ['t_castbot'], fx: 'Cast-Frame Humanoid Works output ×1.25', eff: { out: { castbot: 1.25 } } },
+  { id: 't_selfcal', tree: 'robotics', branch: 'Robotics', tier: 4, name: 'Self-Calibrating Lines', cost: 6000, months: 18, req: ['t_castbot'], fx: 'Cast-Frame Humanoid Works upkeep −30%', eff: { up: { castbot: .7 } } },
   // ---- space
   { id: 't_steel', tree: 'space', branch: 'Space', tier: 0, name: 'Stainless Alloys', cost: 1200, months: 12, req: [], fx: 'Steel Mill: metals into stainless steel' },
   { id: 't_methalox', tree: 'space', branch: 'Space', tier: 0, name: 'Methalox Propulsion', cost: 2000, months: 15, req: [], fx: 'Engine Works and Propellant Plant' },
@@ -1579,6 +1676,10 @@ var TECH = [
   { id: 't_mars', tree: 'space', branch: 'Space', tier: 4, name: 'Mars', cost: 60000, months: 54, req: ['t_marsbase', 't_fusion'], need: { marsCargo: MARS_CARGO }, fx: 'The whole point. Needs ' + MARS_CARGO + ' cargo delivered to the Mars base first' },
   { id: 't_habitat', tree: 'space', branch: 'Space', tier: 3, name: 'Surface Habitats', cost: 6400, months: 21, req: ['t_refuel', 't_inverter'], fx: 'Habitat Works by water: steel, gridpacks and inverters into habitat modules, prized off-world' },
   { id: 't_isru', tree: 'space', branch: 'Space', tier: 4, name: 'In-Situ Resources', cost: 12000, months: 30, req: ['t_habitat', 't_marsbase'], fx: 'Habitat Works output ×1.5 with half the steel', eff: { out: { habworks: 1.5 }, inp: { habworks: { steel: .5 } } } },
+  { id: 't_smelt', tree: 'space', branch: 'Space', tier: 1, name: 'Electrolytic Smelting', cost: 2000, months: 12, req: ['t_steel'], fx: 'Aluminium Smelter: metals and a lot of power into aluminium' },
+  { id: 't_inertanode', tree: 'space', branch: 'Space', tier: 2, name: 'Inert Anodes', cost: 3200, months: 15, req: ['t_smelt'], fx: 'Aluminium Smelter output ×1.3', eff: { out: { alsmelter: 1.3 } } },
+  { id: 't_hydroal', tree: 'space', branch: 'Space', tier: 2, name: 'Hydro-Powered Potlines', cost: 3000, months: 15, req: ['t_smelt'], fx: 'Aluminium Smelters −30% energy', eff: { euse: { alsmelter: .7 } } },
+  { id: 't_scrapal', tree: 'space', branch: 'Space', tier: 2, name: 'Aluminium Scrap Loop', cost: 3600, months: 18, req: ['t_smelt', 't_recycle'], fx: 'Aluminium Smelters need 40% less metal', eff: { inp: { alsmelter: { metals: .6 } } } },
   // ---- tunnels & loop
   { id: 't_boring', tree: 'logistics', branch: 'Tunnels & Loop', tier: 1, name: 'Tunnel Boring', cost: 3000, months: 15, req: ['t_steel'], fx: 'Loop Portals: two or more link your hubs by tunnel, cutting freight', eff: { tunnel: .25 } },
   { id: 't_continuous', tree: 'logistics', branch: 'Tunnels & Loop', tier: 2, name: 'Continuous Boring', cost: 5600, months: 21, req: ['t_boring'], fx: 'Tunnels cheaper to run and to ship through', eff: { inp: { portal: { steel: .4 } }, tunnel: .15 } },
@@ -2940,6 +3041,7 @@ Game.prototype.aiValue = function (co, type, i, lv, P, x, isUpgrade) {
   if (d.energy < 0) profit -= -d.energy * run * this.useMult(co, type) * eP;
   if (d.launch) { var lvx = this.launchValue(co, x, P) * lv; profit += lvx; rev += Math.max(0, lvx); }
   if (d.tunnel && !isUpgrade) profit += this.tunnelValue(co, i);
+  if (d.research) { var rv = this.aiResearchValue(co, P, x, d.research * lv * this.fx(co).research); profit += rv; rev += rv; }
   profit -= (d.up * this.upMult(co, type) * (1 + P.coordW * (c.coord || 0)) + d.jobs * 4.5 * (1 + P.coordW * (c.coord || 0) * .5)) * lv;
   if (!isUpgrade) profit -= P.coordW * x.coordMarg;
   return { gain: profit + P.revW * rev, profit: profit, rev: rev };
@@ -2972,6 +3074,21 @@ Game.prototype.tunnelScorer = function (co) {
   };
 };
 Game.prototype.tunnelValue = function (co, i) { return this.tunnelScorer(co)(i); };
+// what `add` more Model Lab research speed earns a month (M1.E): each unit of boost brings the running techs forward by
+// add / boost months a month, so it earns that share of their monthly benefit (aiTechScore without the follow-on part, x
+// cost / 24). Labs past the cap (econ.js: labBoost <= 2) add nothing. Cached per month and company in the brain context.
+Game.prototype.aiResearchValue = function (co, P, x, add) {
+  var c = this.cos[co], room = Math.max(0, 2 - (c.labBoost || 0)), eff = Math.min(add, room);
+  if (!(eff > 0)) return 0;
+  if (!x || x.resV === undefined) {
+    if (this._resIn) return 0; this._resIn = 1; // a running Frontier Models card values the lab it unlocks: no recursion
+    var st = this.aiTechStats(co), v = 0, boost = 1 + Math.min(1, (c.made.compute || 0) / 200) + (c.labBoost || 0);
+    for (var id in c.techProg) if (TECHS[id]) v += Math.max(0, this.aiTechScore(co, id, P, st, x, 1)) * TECHS[id].cost / 24;
+    v = v * LAB_VALUE_W / boost; this._resIn = 0; if (!x) return v * eff; x.resV = v;
+  }
+  return x.resV * eff;
+};
+var LAB_VALUE_W = 1; // M1.E: weight on the research-speed value of a lab (1 = the time value above, nothing more)
 // one level of a type at average prices and an average site (for research choices)
 Game.prototype.aiTypeValue = function (co, type, x) {
   var d = B[type], v = 0, eP = this.mkt.energy.p, run = 1;
@@ -2994,6 +3111,7 @@ Game.prototype.aiPowerGap = function (co, P) {
   return { gen: gen, use: use, gap: use * (1 + P.powerMargin) - gen };
 };
 // generator types, biggest first (legacy order for the non-smart planner); geothermal and anything new come after
+var FIRM_SHARE = .6, FIRM_W = .35;
 var AI_GEN_TYPES = ['fusion', 'smr', 'solar', 'wind'].concat(Object.keys(B).filter(function (t) { return t !== 'hq' && (B[t].gen || B[t].energy > 0) && ['fusion', 'smr', 'solar', 'wind'].indexOf(t) < 0; }));
 Game.prototype.aiPowerAct = function (co, region, budget, P, pg) {
   var self = this, c = this.cos[co];
@@ -3002,11 +3120,16 @@ Game.prototype.aiPowerAct = function (co, region, budget, P, pg) {
     for (var gt = 0; gt < types.length; gt++) { if (types[gt] === 'geo') continue; var gi = this.bestSite(co, types[gt], region); if (gi >= 0 && this.costAt(co, types[gt], gi) <= budget) { var tt = types[gt], ii = gi; return { cost: this.costAt(co, tt, ii), cap: this.genAt(co, tt, ii), up: B[tt].up, run: function () { self.place(co, tt, ii); }, label: 'Built ' + this.placeName(tt, ii) }; } }
     return null;
   }
-  var gap = Math.max(5, pg.gap), best = null;
+  var gap = Math.max(5, pg.gap), best = null, iGen = 0, aGen = 0;
+  // firm power (M1.E): once sun and wind make most of the company's own generation, plants that run at night are worth more
+  // per unit than their cost says (FIRM_SHARE, FIRM_W); M3 makes night demand real and replaces this weight with prices
+  for (var kb = 0; kb < this.buildings.length; kb++) { var bb = this.buildings[kb]; if (!bb.alive || bb.co !== co || !(B[bb.type].gen || B[bb.type].energy > 0)) continue; var gq = this.genOf(bb); aGen += gq; if (bb.type === 'solar' || bb.type === 'wind') iGen += gq; }
+  var firm = aGen > 0 && iGen / aGen > FIRM_SHARE;
   types.forEach(function (t) {
     var i = self.bestSite(co, t, region); if (i < 0) return; var d = B[t], cost = self.costAt(co, t, i); if (cost > budget) return;
     var cap = self.genAt(co, t, i);
     var useful = Math.min(cap, gap * 1.5) + Math.max(0, cap - gap * 1.5) * .25 * P.merchantW, s = (cost + 24 * d.up) / Math.max(1e-6, useful);
+    if (firm && t !== 'solar' && t !== 'wind') s *= FIRM_W;
     if (!best || s < best.s) best = { s: s, cost: cost, cap: cap, up: d.up * self.upMult(co, t), run: function () { self.place(co, t, i); }, label: 'Built ' + self.placeName(t, i) + ': +' + Math.round(cap) + ' energy for own plants' };
   });
   this.buildings.forEach(function (b) {
@@ -3039,7 +3162,6 @@ Game.prototype.plan = function (co, region, budget, op, focus, expand) {
     var i = self.bestSite(co, t, region); if (i < 0) { if (!gen) { var nv = self.aiTypeValue(co, t, x) * 24 / D.cost; if (!noSite || nv > noSiteV) { noSite = t; noSiteV = nv; } } return; }
     var cost = self.costAt(co, t, i), v = self.aiValue(co, t, i, 1, P, x, false), roi = v.gain * 24 / cost * P.expandBias;
     if (gen) roi *= P.merchantW;
-    if (D.research && !D.out) roi = 0; // labs pay in research speed; the brain does not build them
     if (focus && D.out && D.out[focus]) roi = roi * 1.5 + 1;
     acts.push({ cost: cost, roi: roi, run: function () { self.place(co, t, i); }, label: 'Built ' + self.placeName(t, i) + (v.gain > 0 ? ': payback ' + Math.round(cost / v.gain) + ' months' : '') });
   });
@@ -3152,8 +3274,9 @@ Game.prototype.operate = function (co, d) {
 };
 
 // ---------- rivals: one month of decisions ----------
-var AI_WISH = ['t_batt', 'f_bonds', 'm_crews', 't_perov', 't_hyper', 't_human', 't_copper', 't_inverter', 'm_direct', 'm_freight', 't_solid', 't_euv', 'm_lean', 't_dext', 't_gan', 't_rocket', 'm_div', 't_orbital', 't_smr', 't_photon', 't_fusion', 't_gen3',
-  't_storage', 't_ev', 't_charger', 't_frontier', 't_boring', 't_bci', 't_approve']; // the last six: new industries even a list-only rival takes up
+var AI_WISH = ['t_batt', 't_smelt', 't_cathode', 'f_bonds', 'm_crews', 't_perov', 't_hyper', 't_models', 't_human', 't_copper', 't_inverter', 'm_direct', 'm_freight', 't_solid', 't_euv', 'm_lean', 't_dext', 't_gan', 't_rocket', 'm_div', 't_orbital', 't_smr', 't_photon', 't_fusion', 't_gen3',
+  't_storage', 't_ev', 't_casting', 't_charger', 't_frontier', 't_boring', 't_bci', 't_approve', 't_geo']; // the last six: new industries even a list-only rival takes up
+var AI_WISH_HEAD = 12; // M1.E: a founder's rwish (people.js) goes after this many shared wishes
 var AI_EXTRA = { f_tax: 'rFin', f_index: 'rFin', f_carbon: 'rFin', m_kaizen: 'rMgmt', m_agent: 'rMgmt', m_exec: 'rMgmt', m_procure: 'rMgmt', m_predict: 'rMgmt', f_credits: 'rFin', f_tender: 'rFin', f_grants: 'rFin', m_fleetops: 'rMgmt', t_recycle: 'rTech', t_sodium: 'rTech', t_highna: 'rTech', t_geo: 'rTech' };
 // Research. Technical cards are scored from the tables: the plants a tech unlocks (one level at today's prices, only if it
 // clears the hurdle, counted three times over), what its effects add to the plants the company already runs, specials
@@ -3175,7 +3298,7 @@ Game.prototype.aiTechScore = function (co, id, P, st, x, depth) {
   t.unlocks.forEach(function (u) {
     var D = B[u]; if (D.mega || D.hub) return; var v = self.aiTypeValue(co, u, x);
     if (D.gen || D.energy > 0) { v = Math.min(v, Math.max(0, (c.energyUse || 0) - (c.energyGen || 0)) * eP * 1.3); }
-    else if (D.research) v = 0;
+    else if (D.research) v += self.aiResearchValue(co, P, x, D.research);
     if (v > 0 && v * 24 / D.cost >= P.hurdle) ben += v * 3;
   });
   var S = function (bt) { return st[bt] || { outV: 0, inV: {}, gen: 0, use: 0, up: 0 }; };
@@ -3208,7 +3331,8 @@ Game.prototype.aiResearch = function (co, P) {
   var c = this.cos[co], self = this; if (Object.keys(c.techProg).length >= this.slots(co)) return;
   var st = null, x = null, pri = {}, rs = P.rScore === undefined ? 1 : P.rScore;
   // the wish list, with any prerequisites a wish now has (Humanoids need Drive Units, Rockets need Methalox and Stainless)
-  var wl = []; var addW = function (id) { if (wl.indexOf(id) >= 0) return; TECHS[id].req.forEach(addW); wl.push(id); }; AI_WISH.forEach(addW);
+  var F = this.founderOf && this.founderOf(co), wish = F && F.rwish ? AI_WISH.slice(0, AI_WISH_HEAD).concat(F.rwish, AI_WISH.slice(AI_WISH_HEAD)) : AI_WISH;
+  var wl = []; var addW = function (id) { if (wl.indexOf(id) >= 0 || !TECHS[id]) return; TECHS[id].req.forEach(addW); wl.push(id); }; wish.forEach(addW);
   wl.forEach(function (id, k) { pri[id] = 1 - k / 40; });
   var list = [];
   TECH.forEach(function (t) {
@@ -3269,7 +3393,8 @@ var WEEKDAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 // freight cost, $M per unit per hex on your own network: heavy and cheap goods stay local, light and dear goods travel
 var SHIPW = { energy: .045, metals: .034, silicon: .03, lithium: .065, chips: .075, batteries: .2, devices: .1, humanoids: 1.0, compute: .004,
   rare: .06, steel: .05, propellant: .05, motors: .12, engines: .5, satellites: .3, ships: 4, vehicles: .5, gridpacks: .4, roofs: .12, terminals: .06, models: .002, implants: .05,
-  copper: .04, inverters: .1, accel: .08, rides: .3, charging: .15, habitats: 1.2 };
+  copper: .04, inverters: .1, accel: .08, rides: .3, charging: .15, habitats: 1.2,
+  aluminium: .05, castings: .3, cathode: .06, solarglass: .1 };
 var TOLL = .55, ROAD = 2.0, LOCAL_BONUS = .04, WORLD_SHARE = .65, DAILY_KEEP = 731, SHIP_HUBS = 3;
 
 Game.prototype.date = function () { var d = new Date(DAY0 + (this.day || 0) * 864e5); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: WEEKDAY[d.getUTCDay()] }; };
@@ -3902,34 +4027,43 @@ Game.prototype.inputNeeds = function (co) {
 'use strict';
 
 // ---------- founders: ability (fx), unique building (replaces a type, fx on that type), agenda for AI choices ----------
+// rwish (M1.E): the founder's own research wishes, deep cards of its industry; the brain takes them after the first
+// AI_WISH_HEAD shared wishes (brain.js aiResearch), so rivals with different founders explore different branches
 var FOUNDERS = [
   { id: 'engineer', name: 'Ana Lindqvist', title: 'The Engineer', look: 0,
     ability: { name: 'First Principles', text: 'Research costs 15% less', fx: { research: .85 } },
     uniq: { type: 'battery', name: 'Lindqvist Cell Works', text: '+30% batteries', fx: { out: { battery: 1.3 } } },
+    rwish: ['t_drycell', 't_structpack', 't_recycle'],
     agenda: { growth: 1, green: .6, people: .4, profit: .5, hype: .3 } },
   { id: 'organizer', name: 'Rosa Duarte', title: 'The Organizer', look: 1,
     ability: { name: 'Shared Abundance', text: 'Towns near you +6 sentiment; unrest half as likely', fx: { sent: 6, calm: .5 } },
     uniq: { type: 'robot', name: 'Cooperative Works', text: '+15% humanoids, leases pay 10% more', fx: { out: { robot: 1.15 }, lease: 1.1 } },
+    rwish: ['t_castbot', 't_bci', 't_recycle'],
     agenda: { people: 1.2, green: .6, growth: .4, profit: .3, hype: .2 } },
   { id: 'financier', name: 'Marcus Haddad', title: 'The Financier', look: 2,
     ability: { name: 'Cheap Money', text: 'Credit line +60%, interest 1 point lower, hype +0.5', fx: { debt: 1.6, rate: -.01, val: .5 } },
     uniq: { type: 'robotaxi', name: 'Haddad Fleet', text: '+25% rides', fx: { out: { robotaxi: 1.25 } } },
+    rwish: ['t_robotaxi', 't_castline'],
     agenda: { profit: 1.1, hype: .8, growth: .6, people: .2, green: .2 } },
   { id: 'rocketeer', name: 'Kenji Sato', title: 'The Rocketeer', look: 3,
     ability: { name: 'Escape Velocity', text: 'Orbital income +25%', fx: { orbit: 1.25 } },
     uniq: { type: 'rocketyard', name: 'Sato Rocket Yard', text: '+30% ships', fx: { out: { rocketyard: 1.3 } } },
+    rwish: ['t_terminal', 't_refuel', 't_habitat'],
     agenda: { hype: 1, growth: .9, profit: .4, people: .3, green: .4 } },
   { id: 'gridmaster', name: 'Imani Osei', title: 'The Gridmaster', look: 4,
     ability: { name: 'Base Load', text: 'Solar, wind and geothermal +15%', fx: { gen: { solar: 1.15, wind: 1.15, geo: 1.15 } } },
     uniq: { type: 'solar', name: 'Osei Sunfield', text: '+35% solar on top', fx: { gen: { solar: 1.35 } } },
+    rwish: ['t_geo', 't_solarglass', 't_glassroof', 't_megapack'],
     agenda: { green: 1.2, people: .6, growth: .6, profit: .4, hype: .2 } },
   { id: 'tycoon', name: 'Walt Pryce', title: 'The Tycoon', look: 5,
     ability: { name: 'Move Fast', text: 'Building costs 10% less; towns near you -4 sentiment', fx: { build: .9, sent: -4 } },
     uniq: { type: 'mine', name: 'Pryce Deep Mine', text: '+30% metals', fx: { out: { mine: 1.3 } } },
+    rwish: ['t_casting', 't_castline', 't_structpack'],
     agenda: { profit: 1.2, growth: 1, hype: .5, people: -.2, green: 0 } },
   { id: 'futurist', name: 'Priya Nakamura', title: 'The Futurist', look: 6,
     ability: { name: 'Scaling Laws', text: 'Datacenters, training and model labs use 10% less energy', fx: { euse: { dc: .9, training: .9, supercluster: .9, lab: .9 } } },
     uniq: { type: 'dc', name: 'Nakamura Neural Cloud', text: '+30% compute', fx: { out: { dc: 1.3 } } },
+    rwish: ['t_models', 't_highna', 't_colossus'],
     agenda: { growth: 1, hype: .9, profit: .6, people: .4, green: .3 } }
 ];
 var FOUNDER = {}; FOUNDERS.forEach(function (f) { FOUNDER[f.id] = f; });
@@ -3970,8 +4104,9 @@ Game.prototype.initPeople = function (co, fid, rng) {
   var c = this.cos[co], r = rng || this.rng, f = FOUNDER[fid] || FOUNDERS[0];
   c.founder = { id: f.id, name: f.name, born: START_YEAR - (44 + Math.floor(r() * 12)), gen: 1 };
   c.traits = []; c.mods = []; c.deeds = {}; c.pending = []; c.later = []; c.dlog = []; c.dcd = {}; c.dlast = -99; c.pv = (c.pv || 0) + 1;
-  // the founding story: investors pay up for a new founder, fading over four years (what momentum 55 used to do)
-  this.addMod(co, { id: 'story', label: 'Founding story', months: 48, val: 4, fade: 1 });
+  // the founding story: investors pay up for a new founder, fading over six years (what momentum 55 and early firsts used to do;
+  // 6/72 keeps the year-2 deliberate bot at 0.89x of gate-M0, M1.early_lo)
+  this.addMod(co, { id: 'story', label: 'Founding story', months: 72, val: 6, fade: 1 });
 };
 Game.prototype.ensurePeople = function () {
   var self = this, used = {};
@@ -4185,6 +4320,7 @@ Game.prototype.offer = function (co, id, d, force) {
     if (c.dcd[id] !== undefined && m < c.dcd[id]) return false;
     if (!D.urgent && m - (c.dlast || -99) < DGAP) return false;
     if (D.chance && this.rng() > D.chance) return false;
+    if (co === 0 && !D.urgent && m < 18) return false; // the first year and a half is for learning to build
     if (c.pending.some(function (p) { return p.id === id; })) return false;
   }
   c.dcd[id] = m + (D.cd || 0); if (!D.urgent) c.dlast = m;
@@ -5505,17 +5641,20 @@ function mmBind() {
   $('#mmToggle').onclick = function () { $('#mmWrap').classList.toggle('min'); $('#mmToggle').innerHTML = icon($('#mmWrap').classList.contains('min') ? 'menu' : 'down', 12); SAVE.mmMin = $('#mmWrap').classList.contains('min'); save(); };
   if (SAVE.mmMin) $('#mmWrap').classList.add('min');
   $('#menuBtn').onclick = function () { closeOverlays('#menu'); $('#menu').classList.toggle('hidden'); };
+  syncConfirm();
   var gb = $('#menu [data-m=gfx]'); if (gb && SAVE.gfx) gb.textContent = 'Graphics: ' + SAVE.gfx[0].toUpperCase() + SAVE.gfx.slice(1);
-  $$('#menu [data-m]').forEach(function (b) { b.onclick = function () { $('#menu').classList.add('hidden'); var m = b.dataset.m; if (m === 'save') saveGame(); else if (m === 'help') showHelp(); else if (m === 'cheats') Cheats.menu(); else if (m === 'report') copyReport(); else if (m === 'title') { saveGame(true); showTitle(); } else if (m === 'map3d') { Map3D.toggle(); } else if (m === 'gfx') { var order = ['low', 'medium', 'high'], cur = SAVE.gfx || 'medium'; SAVE.gfx = order[(order.indexOf(cur) + 1) % 3]; save(); if (App.R && App.R.setQuality) App.R.setQuality(SAVE.gfx); b.textContent = 'Graphics: ' + SAVE.gfx[0].toUpperCase() + SAVE.gfx.slice(1); toast('Graphics: ' + SAVE.gfx, 'good'); } else if (m === 'motion') { SAVE.calm = !SAVE.calm; save(); Feel.syncCalm(); b.classList.toggle('on', !!SAVE.calm); toast(SAVE.calm ? 'Calm: fewer pop-ups, no motion' : 'All pop-ups and motion', 'good'); } }; });
+  $$('#menu [data-m]').forEach(function (b) { b.onclick = function () { $('#menu').classList.add('hidden'); var m = b.dataset.m; if (m === 'save') saveGame(); else if (m === 'help') showHelp(); else if (m === 'keys') showKeys(); else if (m === 'confirm') toggleConfirm(); else if (m === 'cheats') Cheats.menu(); else if (m === 'report') copyReport(); else if (m === 'title') { saveGame(true); showTitle(); } else if (m === 'map3d') { Map3D.toggle(); } else if (m === 'gfx') { var order = ['low', 'medium', 'high'], cur = SAVE.gfx || 'medium'; SAVE.gfx = order[(order.indexOf(cur) + 1) % 3]; save(); if (App.R && App.R.setQuality) App.R.setQuality(SAVE.gfx); b.textContent = 'Graphics: ' + SAVE.gfx[0].toUpperCase() + SAVE.gfx.slice(1); toast('Graphics: ' + SAVE.gfx, 'good'); } else if (m === 'motion') { SAVE.calm = !SAVE.calm; save(); Feel.syncCalm(); b.classList.toggle('on', !!SAVE.calm); toast(SAVE.calm ? 'Calm: fewer pop-ups, no motion' : 'All pop-ups and motion', 'good'); } }; });
 }
+// the help rows of one group of rebindable actions (shell.js keyActions), keys as the player bound them
+function keyRows(grp) { return keyActions().filter(function (a) { return a.grp === grp && a.ref.keys.length; }).map(function (a) { return [a.ref.keys.map(keyLabel).join(' or '), a.name]; }); }
 function showHelp() {
   var keys = [
-    ['Time', [['Space', 'Pause and resume'], ['[  ]', 'Slower / faster'], ['Numpad + −', 'Faster / slower']]],
-    ['Screens', SCREENS.concat(TOGGLES).map(function (q) { return [q.keys.join(' or '), q.name]; }).concat([['F1 or ?', 'This help'], ['Esc', 'Close the top panel; with nothing open, the menu']])],
-    ['Map', [['Q', 'Political'], ['W', 'Supply network and hub range'], ['E', 'Market prices (again: next good)'], ['R', 'Unrest and friction'], ['Y or V', 'Regions and divisions'], ['U', 'Resources and sites'], ['P', 'Freight cost'], ['G', 'Hex grid'], ['Home', 'Centre on headquarters'], ['Right-drag or Alt + drag', 'Rotate and tilt the 3D map'], ['N', 'North up, default tilt'], ['Arrows', 'Pan'], [',  .', 'Previous / next alert'], ['+ −, pinch, Cmd + scroll', 'Zoom'], ['Drag, two-finger swipe', 'Pan']]],
+    ['Time', keyRows('Time').concat([['Numpad + −', 'Faster / slower']])],
+    ['Screens', keyRows('Screens').concat([['Esc', 'Close the top panel; with nothing open, the menu']])],
+    ['Map', keyRows('Map').concat([['Right-drag or Alt + drag', 'Rotate and tilt the 3D map'], ['Arrows', 'Pan'], ['Pinch, Cmd + scroll', 'Zoom'], ['Drag, two-finger swipe', 'Pan']])],
     ['Build', [['B', 'Construction: while open, every building key arms its type'], ['1–0, H, F', 'Buildings, any time'], ['G R L', 'Geothermal, Recycler, Model Lab: with Construction open or with Shift'], ['Shift + click', 'Place several'], ['Right-click', 'Cancel'], ['Shift + B', 'Board view (Executive Dashboard)']]]];
   var html = keys.map(function (grp) { return '<div class="hg"><h4>' + grp[0] + '</h4><div class="hk">' + grp[1].map(function (k) { return '<kbd>' + k[0] + '</kbd><span>' + k[1] + '</span>'; }).join('') + '</div></div>'; }).join('');
-  $('#helpBack').classList.remove('hidden'); $('#help').innerHTML = '<button class="x" id="hx" aria-label="Close">' + glyph('close') + '</button><h2>Controls</h2><div class="hgs">' + html + '</div><div class="fine">Every building keeps its old key. G, R and L now also mean grid, unrest map and ledger, so those three buildings take the key after B, while another building is armed, or with Shift. The game saves itself every in-game year and when you leave the tab.</div>';
+  $('#helpBack').classList.remove('hidden'); $('#help').innerHTML = '<button class="x" id="hx" aria-label="Close">' + glyph('close') + '</button><h2>Controls</h2><div class="hgs">' + html + '</div><div class="fine">Rebind keys in the menu under Keybindings. Every building keeps its old key. G, R and L now also mean grid, unrest map and ledger, so those three buildings take the key after B, while another building is armed, or with Shift. The game saves itself every in-game year and when you leave the tab.</div>';
   closeOverlays('#help'); App._helpPaused = !App.paused; App.paused = true; updateSpeed(); $('#help').classList.remove('hidden'); $('#hx').onclick = closeHelp;
 }
 
@@ -5537,6 +5676,7 @@ var IconKit = (function () {
     energy: '#f2b84b', metals: '#8fb0d0', silicon: '#c4b3f0', lithium: '#84eac2', chips: '#cfc25a', batteries: '#a6dc52', devices: '#58d2e8', humanoids: '#efdfc0', compute: '#e467d0',
     rare: '#d4835e', propellant: '#6fbff2', motors: '#f0a24e', engines: '#ee7044', satellites: '#9fcdf0', ships: '#d3dde6', vehicles: '#f06482', gridpacks: '#56d49a', roofs: '#7f9fd0', terminals: '#62c6b6', models: '#c08cf0', implants: '#f2b0cc',
     copper: '#c26a38', inverters: '#b4dc5a', accel: '#5a78f0', rides: '#4fd2f0', charging: '#2aa860', habitats: '#dcc49a',
+    aluminium: '#b9c7d2', castings: '#9c958c', cathode: '#7d68b8', solarglass: '#86d6e6',
     research: '#6f9bff', gold: '#e6c27a', goldhi: '#f6dca4', steel: '#a8b5bc', slate: '#86aab4', red: '#ff6a5a', amber: '#ffbd4a', green: '#7fdc98', cyan: '#6fd3e0', sky: '#a6d8f5', rust: '#e0784c', paper: '#d8dfe2', teal: '#6cc4b4'
   };
   var SHADOW = '#0b1217', STEEL = '#9aa7ae', DARK = '#05090c';
@@ -6199,6 +6339,28 @@ var IconKit = (function () {
     D.line([a[0] + nx * .5, a[1] + ny * .5, b[0] - dx / L * r * 2 + nx * .5, b[1] - dy / L * r * 2 + ny * .5], D.w(.016, .5), rgba('#ffffff', .8));
   });
 
+  def('glassroof', 'b', HUE.roofs, 'cyan', function (D) {
+    // a low line hall behind, and in front a large pitched house roof tiled in dark solar glass
+    var c = HUE.roofs, s = STEEL, I = D.iso; D.o = [.04, .56];
+    var hall = D.box(-.85, -.75, 0, 1.3, .45, .3, tone(s, -.05), { top: tone(s, .1) });
+    D.quad(hall.L, 0, .35, 1, .7, c);
+    // roof prism: ridge along x at z = .55, eaves at y = -.1 and y = .6, z = .1; gable at x = .55
+    var x0 = -.65, x1 = .55, ym = .25, yA = -.1, yB = .6, zr = .6, ze = .12;
+    var gab = D.P(I(x1, yA, ze).concat(I(x1, ym, zr), I(x1, yB, ze), I(x1, yB, 0), I(x1, yA, 0)));
+    D.fill(gab, D.vgrad(I(x1, ym, zr)[1], I(x1, yB, 0)[1], '#e8ecee', '#9aa6ac')); D.edge(gab, rgba(DARK, .55), D.w(.012, .5));
+    var wall = D.P(I(x0, yB, ze).concat(I(x1, yB, ze), I(x1, yB, 0), I(x0, yB, 0)));
+    D.fill(wall, D.vgrad(I(x0, yB, ze)[1], I(x0, yB, 0)[1], '#dfe5e8', '#aab4b9')); D.edge(wall, rgba(DARK, .55), D.w(.012, .5));
+    var near = function (u, v) { return I(x0 + u * (x1 - x0), ym + v * (yB - ym), zr + v * (ze - zr)); };
+    var far = function (u, v) { return I(x0 + u * (x1 - x0), ym + v * (yA - ym), zr + v * (ze - zr)); };
+    D.quad(far, 0, 0, 1, 1, tone('#1d3550', -.2));
+    var pn = D.quad(near, 0, 0, 1, 1, D.vgrad(near(0, 0)[1], near(1, 1)[1], '#2f5a86', '#142338'));
+    D.edge(pn, rgba(DARK, .6), D.w(.014, .5));
+    if (D.lv >= 1) { var nu = D.lv >= 2 ? 6 : 4, nv = D.lv >= 2 ? 4 : 2, gc = rgba(tone(c, .35), .75), gw = D.w(.012, .5);
+      for (var i = 1; i < nu; i++) D.seg(near, i / nu, 0, i / nu, 1, gw, gc);
+      for (var j = 1; j < nv; j++) D.seg(near, 0, j / nv, 1, j / nv, gw, gc); }
+    D.line(I(x0, ym, zr).concat(I(x1, ym, zr)), D.w(.03, .9), tone(c, .5));
+    D.glint(near(.35, .35)[0], near(.35, .35)[1], .2, .05, .45, .7);
+  });
   def('coppermine', 'b', HUE.copper, 'amber', function (D) {
     var c = HUE.copper, s = STEEL; D.o = [.04, .55];
     D.fill(D.E(-.55, .1, .45, .35), tone(c, -.1)); D.edge(D.E(-.55, .1, .45, .35), rgba(DARK, .4));
@@ -6213,15 +6375,47 @@ var IconKit = (function () {
     var st = D.cyl(.55, .1, 0, .08, .3, s, { cap: tone(s, -.3) });
     if (D.lv >= 1) { D.glint(hall.L(.5, .5)[0], hall.L(.5, .5)[1], .1, .03, .5, .4); D.rivet(-.3, .4, .02); D.rivet(-.05, .4, .02); D.rivet(.2, .4, .02); }
   });
+  def('castbot', 'b', HUE.humanoids, 'amber', function (D) {
+    // a sawtooth-roof works behind, and in front a tall humanoid frame standing on a grey cast base plate
+    var c = HUE.humanoids, s = STEEL; D.o = [.04, .56];
+    var hall = D.box(-.85, -.45, 0, .9, .5, .32, tone(c, .3), { left: tone(c, .2), right: tone(c, .05), top: '#d8e0e2' });
+    D.quad(hall.L, 0, .45, 1, .65, c);
+    for (var t = 0; t < 3; t++) { var a = hall.T(t / 3, .5), b = hall.T((t + 1) / 3, .5); D.fill(D.P([a[0], a[1], b[0], b[1] - .14, b[0], b[1]]), tone(c, .15)); D.edge(D.P([a[0], a[1], b[0], b[1] - .14, b[0], b[1]]), rgba(DARK, .35), D.w(.01, .5)); }
+    D.box(.05, .25, 0, .55, .4, .07, tone(s, -.25), { top: tone(s, -.05) });
+    var f = D.iso(.32, .45, .07), X = f[0], Y = f[1], lw = D.w(.07, 1.6), fr = tone(s, .15);
+    D.line([X - .1, Y, X - .08, Y - .42], lw, fr); D.line([X + .1, Y, X + .08, Y - .42], lw, fr);
+    var torso = D.RR(X - .17, Y - .82, .34, .44, .08);
+    D.fill(torso, D.vgrad(Y - .82, Y - .38, tone(c, .35), tone(c, -.15))); D.edge(torso, rgba(DARK, .55), D.w(.015, .5));
+    D.line([X - .2, Y - .76, X - .27, Y - .44], D.w(.06, 1.4), fr); D.line([X + .2, Y - .76, X + .27, Y - .44], D.w(.06, 1.4), fr);
+    var head = D.C(X, Y - .96, .11);
+    D.fill(head, D.rad(X - .04, Y - 1, .14, [[0, '#f2f4f5'], [1, tone(s, -.1)]])); D.edge(head, rgba(DARK, .55), D.w(.015, .5));
+    if (D.lv >= 1) { D.line([X - .06, Y - .97, X + .06, Y - .97], D.w(.025, .7), '#2fd0ff'); D.line([X - .12, Y - .6, X + .12, Y - .6], D.w(.012, .5), rgba(DARK, .4)); }
+    if (D.lv >= 1) { D.seg(hall.L, .15, .3, .85, .3, D.w(.01, .5), rgba(DARK, .4)); D.glint(X - .06, Y - .72, .08, .03, .5, .5); }
+  });
   def('invplant', 'b', HUE.inverters, 'green', function (D) {
-    var c = HUE.inverters, s = STEEL; D.o = [.04, .55];
-    var hall = D.box(-.55, -.35, 0, 1.0, .7, .5, '#f0f4f2', { left: tone(c, .3), right: tone(c, .15), top: '#dce4e6' });
+    // a low power-electronics hall on the left and, beside it, a tall transmission pylon with hanging insulators: the pylon
+    // gives it a silhouette no other hall icon has (it was a flat box like structpack at 32 px)
+    var c = HUE.inverters, s = STEEL; D.o = [.04, .58];
+    var hall = D.box(-.8, -.25, 0, .85, .6, .34, '#f0f4f2', { left: tone(c, .3), right: tone(c, .15), top: '#dce4e6' });
+    D.quad(hall.L, 0, .5, 1, .72, c);
+    if (D.lv >= 1) for (var k = 1; k < 4; k++) D.seg(hall.L, k / 4, .5, k / 4, .72, D.w(.01, .5), rgba(DARK, .4));
+    D.box(-.55, .45, 0, .28, .2, .2, tone(s, -.1), { top: c }); D.box(-.2, .45, 0, .28, .2, .2, tone(s, -.1), { top: c });
+    var P = D.iso(.5, .15, 0), X = P[0], Y = P[1], lw = D.w(.05, 1.3), pc = tone(s, -.35);
+    D.line([X - .2, Y, X - .06, Y - 1.05], lw, pc); D.line([X + .2, Y, X + .06, Y - 1.05], lw, pc);
+    D.line([X - .34, Y - .78, X + .34, Y - .78], lw, pc); D.line([X - .24, Y - .98, X + .24, Y - .98], lw, pc);
+    D.line([X - .15, Y - .4, X + .15, Y - .4], D.w(.035, 1), pc);
+    if (D.lv >= 1) { D.line([X - .17, Y - .2, X + .11, Y - .58, X - .09, Y - .78], D.w(.015, .5), pc); D.line([X + .17, Y - .2, X - .11, Y - .58, X + .09, Y - .78], D.w(.015, .5), pc); }
+    [[-.32, -.78], [.32, -.78], [-.22, -.98], [.22, -.98]].forEach(function (q) { D.line([X + q[0], Y + q[1], X + q[0], Y + q[1] + .12], D.w(.03, .9), c); });
+    D.glint(hall.L(.3, .4)[0], hall.L(.3, .4)[1], .1, .03, .5, .4);
+  });
+  def('structpack', 'b', HUE.batteries, 'green', function (D) {
+    var c = HUE.batteries, s = STEEL; D.o = [.04, .56];
+    var hall = D.box(-.7, -.35, 0, 1.2, .65, .45, '#eef2f0', { left: tone(c, .25), right: tone(c, .1), top: '#d5dcd8' });
     D.quad(hall.L, 0, .55, 1, .75, c);
-    if (D.lv >= 1) for (var k = 1; k < 5; k++) D.seg(hall.L, k / 5, .55, k / 5, .75, D.w(.01, .5), rgba(DARK, .4));
-    var an = D.box(.3, .15, 0, .35, .3, .28, tone(s, .05), { top: tone(c, .2) });
-    if (D.lv >= 1) [[.38, .22], [.48, .22], [.38, .34], [.48, .34]].forEach(function (p) { var d = D.iso(p[0], p[1], .28); D.fill(D.E(d[0], d[1], .045, .028), tone(c, .1)); D.edge(D.E(d[0], d[1], .045, .028), rgba(DARK, .35)); });
-    if (D.lv >= 1) [[-.7, .55], [-.45, .62], [-.2, .58]].forEach(function (p) { D.box(p[0], p[1], 0, .14, .1, .08, tone(s, -.1), { top: c }); });
-    D.glint(hall.L(.3, .4)[0], hall.L(.3, .4)[1], .12, .03, .5, .4);
+    if (D.lv >= 1) for (var k = 1; k < 6; k++) D.seg(hall.L, k / 6, .55, k / 6, .75, D.w(.01, .5), rgba(DARK, .4));
+    var tray = D.box(-.55, .15, 0, 1.1, .5, .12, tone(s, -.1), { top: tone(s, .05) });
+    if (D.lv >= 1) for (var r = 0; r < 3; r++) for (var q = 0; q < 5; q++) { var p = D.iso(-.4 + q * .18, .22 + r * .12, .12); D.fill(D.E(p[0], p[1], .05, .03), c); D.edge(D.E(p[0], p[1], .05, .03), rgba(DARK, .3)); }
+    D.glint(hall.L(.3, .4)[0], hall.L(.3, .4)[1], .13, .03, .5, .4);
   });
   def('accelfab', 'b', HUE.accel, 'violet', function (D) {
     var c = HUE.accel, s = STEEL; D.o = [.04, .55];
@@ -6234,6 +6428,17 @@ var IconKit = (function () {
     var rc = D.iso(-.15, -.2, .5);
     D.fill(D.P([rc[0] - .12, rc[1] - .07, rc[0] + .12, rc[1] - .07, rc[0] + .12, rc[1] + .07, rc[0] - .12, rc[1] + .07]), D.metal(c, rc[0] - .12, rc[1] - .07, rc[0] + .12, rc[1] + .07));
     D.glint(hall.L(.3, .3)[0], hall.L(.3, .3)[1], .12, .03, .5, .4);
+  });
+  def('castline', 'b', HUE.vehicles, 'amber', function (D) {
+    var c = HUE.vehicles, s = STEEL; D.o = [.04, .56];
+    var hall = D.box(-.88, -.35, 0, 1.5, .65, .38, '#f0f2f0', { left: tone(c, .3), right: tone(c, .15), top: '#dce2e4' });
+    D.quad(hall.L, 0, .55, 1, .72, c);
+    D.box(.62, .05, 0, .32, .4, .28, tone(s, -.2), { top: tone(s, -.3) });
+    D.fill(D.RR(.72, .32, .18, .1, .03), tone(c, .1));
+    D.fill(D.E(.76, .42, .025, .025), '#1a1a1a'); D.fill(D.E(.86, .42, .025, .025), '#1a1a1a');
+    D.fill(D.RR(.92, .38, .16, .09, .03), tone(c, .05));
+    D.fill(D.E(.95, .47, .022, .022), '#1a1a1a'); D.fill(D.E(.94, .47, .022, .022), '#1a1a1a');
+    D.glint(hall.L(.4, .3)[0], hall.L(.4, .3)[1], .12, .025, .48, .35);
   });
   def('supercluster', 'b', HUE.models, 'violet', function (D) {
     var c = HUE.models, s = STEEL; D.o = [.04, .55];
@@ -6280,6 +6485,15 @@ var IconKit = (function () {
     D.box(.45, .35, 0, .35, .3, .25, '#e8ece9', { left: tone(c, .2), top: '#cfd6d8' });
     D.glint(p0[0], p0[1], .1, .03, .5, .4);
   });
+  def('cathodeworks', 'b', HUE.cathode, 'violet', function (D) {
+    var c = HUE.cathode, s = STEEL; D.o = [.04, .56];
+    D.cyl(-.7, -.35, 0, .08, .3, s, { cap: tone(s, -.2) }); D.cyl(-.45, -.35, 0, .08, .3, s, { cap: tone(s, -.2) }); D.cyl(-.2, -.35, 0, .08, .3, s, { cap: tone(s, -.2) });
+    var k1 = D.cyl(-.55, .1, 0, .12, .85, c, { cap: tone(c, -.3) }); D.line([k1.c1[0] - .05, k1.c1[1] + .1, k1.c1[0] + .05, k1.c1[1] - .1], D.w(.02, 1), tone(c, .2));
+    var k2 = D.cyl(-.15, .1, 0, .12, .85, c, { cap: tone(c, -.3) }); D.line([k2.c1[0] - .05, k2.c1[1] + .1, k2.c1[0] + .05, k2.c1[1] - .1], D.w(.02, 1), tone(c, .2));
+    var hall = D.box(.2, -.1, 0, .55, .4, .35, '#f0f3f5', { left: tone(c, .15), top: '#d8dee2' });
+    D.quad(hall.L, .1, .2, .9, .8, '#1a232a');
+    if (D.lv >= 1) { D.glint(hall.T(.5, .5)[0], hall.T(.5, .5)[1], .1, .03, .5, .4); D.glow(k1.c1[0], k1.c1[1], .08, c, .6); D.glow(k2.c1[0], k2.c1[1], .08, c, .6); D.line([k1.c1[0], k1.c1[1], hall.L(.5, .5)[0], hall.L(.5, .5)[1]], D.w(.03, 1.2), s); }
+  });
   def('robotaxi', 'b', HUE.rides, 'cyan', function (D) {
     var c = HUE.rides, s = STEEL; D.o = [.04, .55];
     var dep = D.box(-.55, -.35, 0, 1.1, .7, .3, '#f0f3f5', { left: tone(c, .2), right: tone(c, .05), top: '#d8dee2' });
@@ -6288,6 +6502,28 @@ var IconKit = (function () {
     [[-.35, .15], [0, .15], [.35, .15]].forEach(function (p) { var b = D.box(p[0], p[1], 0, .18, .14, .12, '#f4f6f8', { top: '#26313a' }); D.fill(D.C(b.T(.5, .5)[0], b.T(.5, .5)[1], .025), c); });
     var m0 = D.iso(.45, -.2, 0), m1 = D.iso(.45, -.2, .55); D.lattice(m0, m1, D.w(.02, .6), 5, s);
     D.glow(m1[0], m1[1], .06, c, .7);
+  });
+  def('glassworks', 'b', HUE.solarglass, 'cyan', function (D) {
+    var c = HUE.solarglass, s = STEEL; D.o = [.04, .56];
+    var hall = D.box(-.95, -.4, 0, 1.5, .5, .3, tone(s, .25), { left: tone(s, .3), right: tone(s, .05), top: tone(s, -.05) });
+    D.quad(hall.L, 0, .55, 1, .7, tone(c, -.2));
+    var f = D.iso(-.95, .1, .15); D.glow(f[0], f[1], .3, '#ff9a3c', .8); D.fill(D.C(f[0], f[1], .08), '#ffd08a');
+    for (var k = 0; k < 4; k++) { var p = D.P([.45 + k * .1, .45, .6 + k * .1, .45, .75 + k * .1, -.15, .6 + k * .1, -.15]); D.fill(p, rgba(c, .45)); D.edge(p, tone(c, .4), D.w(.012, .5)); }
+    if (D.lv >= 1) D.cyl(-.7, -.25, .3, .05, .25, tone(s, -.1), { cap: tone(s, -.4) });
+    D.glint(.7, .1, .03, .18, .3, .6);
+  });
+  def('castpress', 'b', HUE.castings, 'steel', function (D) {
+    var c = HUE.castings, s = STEEL; D.o = [.04, .56];
+    var hall = D.box(-.7, -.4, 0, 1.2, .6, .85, '#dce2e5', {left: tone(c,.2), right: tone(c,.05), top: '#c8d0d4'});
+    D.quad(hall.L, .15, .1, .85, .9, '#1a232a');
+    D.box(-.55, .1, 0, .12, .1, .7, tone(s,-.3));
+    D.box(.35, .1, 0, .12, .1, .7, tone(s,-.3));
+    D.box(-.55, .1, .7, .9, .1, .12, tone(s,-.15), {top: c});
+    D.box(-.1, .45, 0, .5, .3, .08, tone(s,-.2));
+    D.box(-.1, .45, .08, .45, .25, .04, tone(c,.15), {top: tone(c,.3)});
+    if (D.lv >= 1) for (var j = 1; j < 4; j++) D.seg(hall.L, .3, j * .14, .7, j * .14, D.w(.01, .5), rgba(tone(c,-.3),.6));
+    D.glint(hall.L(.3,.2)[0], hall.L(.3,.2)[1], .12,.03,.45,.35);
+    D.glow(0,.1,.05,c,.5);
   });
   def('habworks', 'b', HUE.habitats, 'steel', function (D) {
     var c = HUE.habitats, s = STEEL; D.o = [.04, .55];
@@ -6303,6 +6539,14 @@ var IconKit = (function () {
     D.lattice(g0, g1, D.w(.02, .6), 5, s);
     D.line([g1[0] - .3, g1[1], g1[0] + .3, g1[1]], D.w(.03, 1), HUE.amber);
     if (D.lv >= 1) D.glint(bay.L(.5, .5)[0], bay.L(.5, .5)[1], .1, .03, .5, .4);
+  });
+  def('alsmelter', 'b', HUE.aluminium, 'steel', function (D) {
+    var c = HUE.aluminium, s = STEEL; D.o = [.04, .56];
+    var hall = D.box(-.9, -.45, 0, 1.5, .55, .38, s, { left: tone(s, .15), right: tone(s, .05), top: tone(s, .25) });
+    D.quad(hall.L, 0, .55, 1, .72, c);
+    for (var k = 0; k < 4; k++) D.cyl(-.6 + k * .3, -.45, .38, .07, .22, tone(s, .1), { cap: tone(s, -.2) });
+    for (var i = 0; i < 3; i++) D.box(-.15, .1 + i * .08, 0, .28, .14, .07, tone(c, .3 + i * .1));
+    if (D.lv >= 1) D.glint(hall.L(.3, .4)[0], hall.L(.3, .4)[1], .12, .03, .5, .35);
   });
   def('megafactory', 'b', HUE.gridpacks, 'green', function (D) {
     var g = HUE.gridpacks, v = HUE.inverters, s = STEEL, w = '#eef1f3'; D.o = [.03, .58];
@@ -6562,22 +6806,18 @@ var IconKit = (function () {
   });
 
   def('g:copper', 'g', HUE.copper, 'amber', function (D) {
+    // a coil of copper wire seen three-quarter: thick ring body (side), lit front face with wound turns, dark core
     var c = HUE.copper;
-    var plate = D.RR(-.75, -.85, 1.5, 1.7, .1);
-    D.emboss(plate, tone(c, -.2), { e: D.w(.02, .5) });
-    if (D.lv >= 1) D.edge(D.RR(-.72, -.82, 1.44, 1.64, .08), rgba('#ffffff', .1), D.w(.01, .5));
-    var coil = D.E(0, 0, .55, .4);
-    D.fill(coil, D.rad(0, 0, .6, [[0, tone(c, .3)], [1, tone(c, -.1)]]));
-    var rings = D.lv >= 2 ? 4 : 3;
-    for (var k = 1; k <= rings; k++) {
-      var s = 1 - k * .2;
-      var ring = D.E(0, 0, .55 * s, .4 * s);
-      D.edge(ring, tone(c, .4), D.w(.015, .5));
-    }
-    var hole = D.E(0, 0, .12, .09);
-    D.fill(hole, DARK);
-    if (D.lv >= 1) D.edge(hole, rgba(DARK, .8), D.w(.01, .5));
-    D.glint(-.2, -.2, .15, .05, -.5, .8);
+    var side = D.E(.1, .06, .78, .8);
+    D.fill(side, D.rad(.2, .2, .9, [[0, tone(c, -.2)], [1, tone(c, -.6)]])); D.edge(side, rgba(DARK, .6), D.w(.015, .5));
+    var face = D.E(-.06, -.04, .78, .8);
+    D.fill(face, D.rad(-.3, -.35, 1.1, [[0, tone(c, .45)], [.55, c], [1, tone(c, -.25)]])); D.edge(face, rgba(DARK, .55), D.w(.015, .5));
+    var turns = D.lv >= 2 ? 6 : D.lv >= 1 ? 4 : 2;
+    for (var k = 1; k <= turns; k++) { var f = 1 - k * (.62 / (turns + 1)); D.edge(D.E(-.06, -.04, .78 * f, .8 * f), rgba(tone(c, -.45), .7), D.w(.014, .5)); }
+    var core = D.E(-.06, -.04, .26, .27);
+    D.fill(core, D.rad(-.1, -.1, .3, [[0, '#0b1014'], [1, tone(c, -.7)]])); D.edge(core, rgba(DARK, .8), D.w(.015, .6));
+    if (D.lv >= 1) D.line([.62, .3, .86, .62], D.w(.05, 1.2), tone(c, .2));
+    D.glint(-.36, -.4, .2, .06, -.6, .8);
   });
   def('g:inverters', 'g', HUE.inverters, 'green', function (D) {
     var c = HUE.inverters;
@@ -6591,6 +6831,21 @@ var IconKit = (function () {
     D.fill(D.RR(-0.35, 0.55, 0.7, 0.12, 0.03), c);
     D.fill(D.C(0, 0.75, 0.06), c);
     D.glint(-0.2, -0.3, 0.15, 0.04, -0.5, 0.7);
+  });
+  def('g:solarglass', 'g', HUE.solarglass, 'cyan', function (D) {
+    var c = HUE.solarglass;
+    D.fill(D.P([-.6, -.6, -.45, -.6, -.3, .6, -.45, .6]), rgba(c, 0.35));
+    D.edge(D.P([-.6, -.6, -.45, -.6, -.3, .6, -.45, .6]), tone(c, .3), D.w(.02, .5));
+    D.fill(D.P([-.3, -.6, -.15, -.6, 0, .6, -.15, .6]), rgba(c, 0.45));
+    D.edge(D.P([-.3, -.6, -.15, -.6, 0, .6, -.15, .6]), tone(c, .3), D.w(.02, .5));
+    D.fill(D.P([0, -.6, .15, -.6, .3, .6, .15, .6]), rgba(c, 0.55));
+    D.edge(D.P([0, -.6, .15, -.6, .3, .6, .15, .6]), tone(c, .3), D.w(.02, .5));
+    D.line([-.1, -.4, .1, .4], D.w(.015, .4), rgba('#ffffff', .6));
+    D.line([.05, -.4, .25, .4], D.w(.015, .4), rgba('#ffffff', .6));
+    if (D.lv >= 1) {
+      D.line([-.05, -.3, .15, .3], D.w(.01, .3), rgba('#ffffff', .4));
+    }
+    D.glint(.1, -.2, .1, .03, -.4, .6);
   });
   def('g:accel', 'g', HUE.accel, 'violet', function (D) {
     var c = HUE.accel;
@@ -6607,6 +6862,19 @@ var IconKit = (function () {
     }
     D.glint(-.12, -.18, .14, .04, -.5, .7);
   });
+  def('g:cathode', 'g', HUE.cathode, 'violet', function (D) {
+    var c = HUE.cathode;
+    D.emboss(D.RR(-.4, -.35, .8, .7, .06), c, { st: D.vgrad(-.35, .35, tone(c, .15), tone(c, -.3)) });
+    D.fill(D.E(0, -.35, .4, .12), tone(c, .25));
+    D.line([-.4, -.1, .4, -.1], D.w(.025, .5), tone(c, -.45));
+    D.line([-.4, .12, .4, .12], D.w(.025, .5), tone(c, -.45));
+    D.fill(D.P([-.3, .55, -.1, .38, .1, .38, .3, .55, .15, .62, -.15, .62]), tone(c, -.55));
+    D.fill(D.C(-.08, .48, .03), tone(c, .3));
+    D.fill(D.C(.06, .5, .025), tone(c, .3));
+    D.fill(D.C(.14, .46, .02), tone(c, .3));
+    if (D.lv >= 1) D.edge(D.E(0, -.35, .4, .12), tone(c, .4), D.w(.012, .5));
+    D.glint(-.12, -.28, .14, .04, -.5, .7);
+  });
   def('g:rides', 'g', HUE.rides, 'cyan', function (D) {
     var c = HUE.rides;
     D.emboss(D.RR(-.55, -.15, 1.1, .55, .12), '#f4f6f8');
@@ -6622,6 +6890,22 @@ var IconKit = (function () {
     }
     D.glint(-.2, -.1, .12, .04, -.5, .7);
   });
+  def('g:castings', 'g', HUE.castings, 'steel', function (D) {
+    var c = HUE.castings;
+    D.emboss(D.RR(-.85, -.55, 1.7, 1.1, .18), c);
+    D.line([-.45, -.45, -.45, .45], D.w(.02, .5), tone(c, .35));
+    D.line([0, -.45, 0, .45], D.w(.02, .5), tone(c, .35));
+    D.line([.45, -.45, .45, .45], D.w(.02, .5), tone(c, .35));
+    D.line([-.75, -.3, .75, -.3], D.w(.02, .5), tone(c, .35));
+    D.line([-.75, 0, .75, 0], D.w(.02, .5), tone(c, .35));
+    D.line([-.75, .3, .75, .3], D.w(.02, .5), tone(c, .35));
+    D.fill(D.C(-.7, -.38, .09), tone(c, -.4));
+    D.fill(D.C(.7, -.38, .09), tone(c, -.4));
+    D.fill(D.C(-.7, .38, .09), tone(c, -.4));
+    D.fill(D.C(.7, .38, .09), tone(c, -.4));
+    if (D.lv >= 1) D.edge(D.RR(-.85, -.55, 1.7, 1.1, .18), rgba(DARK, .35), D.w(.015, .5));
+    D.glint(-.2, -.15, .12, .04, -.5, .7);
+  });
   def('g:charging', 'g', HUE.charging, 'green', function (D) {
     var c = HUE.charging;
     D.emboss(D.RR(-.35, -.85, .7, 1.6, .12), STEEL);
@@ -6632,6 +6916,18 @@ var IconKit = (function () {
     D.fill(D.RR(-.35, .45, .7, .12, .03), c);
     if (D.lv >= 1) D.edge(D.RR(-.35, -.85, .7, 1.6, .12), rgba(DARK, .4), D.w(.015, .5));
     D.glint(-.15, -.3, .1, .04, -.5, .7);
+  });
+  def('g:aluminium', 'g', HUE.aluminium, 'steel', function (D) {
+    var c = HUE.aluminium;
+    D.emboss(D.P([-.75,-.35,.75,-.35,.65,-.15,-.65,-.15]), tone(c,-.15));
+    D.fill(D.P([-.75,-.35,.75,-.35,.72,-.32,-.72,-.32]), tone(c,.35));
+    D.emboss(D.P([-.8,.1,.8,.1,.7,.35,-.7,.35]), c);
+    D.fill(D.P([-.8,.1,.8,.1,.77,.13,-.77,.13]), tone(c,.4));
+    D.emboss(D.E(.15,.62,.38,.22), tone(c,-.1));
+    D.edge(D.E(.15,.62,.3,.17), tone(c,.3), D.w(.02,.5));
+    D.edge(D.E(.15,.62,.18,.1), tone(c,.5), D.w(.015,.4));
+    D.fill(D.E(.15,.62,.06,.04), DARK);
+    D.glint(.15,.55,.12,.04,-.4,.6);
   });
   def('g:habitats', 'g', HUE.habitats, 'steel', function (D) {
     var c = HUE.habitats;
@@ -6894,7 +7190,7 @@ var IconKit = (function () {
   var NAMES = null, names = function () { return NAMES || (NAMES = Object.keys(A)); };
   // dev: measure each art's extent at 128px (unfitted) and return the fit table pasted into FIT below
   function measure() { var outF = {}, S = 128, N = Math.round(S * dpr), R = N * ART / 2; names().forEach(function (n) { var c = paint(n, S, null, 0, 0, 1), d = c.getContext('2d').getImageData(0, 0, N, N).data, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, pts = []; for (var y = 0; y < N; y += 1) for (var x = 0; x < N; x += 1) if (d[(y * N + x) * 4 + 3] > 60) { var u = (x + .5 - N / 2) / R, v = (y + .5 - N / 2) / R; pts.push(u, v); if (u < x0) x0 = u; if (u > x1) x1 = u; if (v < y0) y0 = v; if (v > y1) y1 = v; } var cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rm = 0; for (var k = 0; k < pts.length; k += 2) rm = Math.max(rm, Math.hypot(pts[k] - cx, pts[k + 1] - cy)); var f = Math.max(.7, Math.min(1.5, .97 / rm)); outF[n] = [+f.toFixed(3), +cx.toFixed(3), +cy.toFixed(3)]; }); return outF; }
-  var FIT = {"hq":[0.891,0.172,-0.115],"hub":[0.827,-0.103,-0.075],"solar":[1.103,-0.029,-0.241],"wind":[0.741,0.138,-0.115],"geo":[0.928,-0.178,0.017],"smr":[0.861,-0.213,-0.052],"fusion":[1.005,0,0.236],"mine":[0.844,-0.052,-0.144],"silica":[0.808,0.092,0.121],"lithium":[0.979,-0.115,0.23],"recycler":[0.913,-0.144,0.149],"fab":[1.069,-0.08,0.155],"gigafab":[0.816,-0.029,0.075],"battery":[1.055,0.138,0.31],"devices":[1.101,-0.046,0.31],"robot":[0.793,-0.006,-0.034],"dc":[0.887,0.052,0.011],"lab":[1.114,-0.04,0.075],"launch":[0.869,0.017,-0.615],"city":[0.964,0,-0.08],"elevator":[0.907,0,-0.184],"g:energy":[0.921,0.086,0.011],"g:metals":[0.93,0.006,0.236],"g:silicon":[0.938,0.006,-0.126],"g:lithium":[0.878,-0.011,0],"g:chips":[0.868,0,0.006],"g:batteries":[0.953,0.006,-0.006],"g:devices":[0.898,0,0],"g:humanoids":[0.726,0,0.006],"g:compute":[0.745,-0.023,-0.069],"build":[0.846,-0.155,-0.063],"demolish":[0.739,-0.052,-0.034],"upgrade":[0.853,0.006,-0.029],"lease":[1.012,0,0.04],"sell":[0.825,0.103,-0.029],"buy":[0.765,-0.052,0.011],"contract":[0.823,0.023,0.029],"research":[0.832,0,-0.046],"division":[0.795,0.006,-0.086],"operator":[0.794,0.006,0.063],"raise":[0.809,0.092,-0.017],"bonds":[0.799,0,0.172],"buyback":[1.011,0,0],"acquire":[0.963,0.006,-0.172],"keynote":[0.934,0.006,-0.011],"dividend":[0.751,-0.023,-0.006],"partnership":[0.967,0.006,0.144],"urgent":[0.726,0.006,-0.063],"info":[0.839,0.006,0.063],"inbox":[0.795,0.006,-0.006],"stats":[0.737,0.017,-0.029],"map":[0.737,0,-0.138],"regions":[0.987,0.006,-0.034],"pause":[0.998,0.006,0.006],"play":[0.877,0.184,0.006],"speed":[0.813,0.023,0.006],"close":[1.053,0.006,0.006],"settings":[0.978,0.006,0],"menu":[0.92,0,0.006],"check":[0.862,0.029,-0.034],"down":[1.094,0,0.046],"protest":[0.802,-0.057,-0.011],"cutoff":[0.818,-0.006,0.006],"shortage":[0.939,0.006,0],"nw":[0.946,0.006,0.069],"val":[0.702,0,-0.023],"cash":[0.951,-0.006,-0.011],"profit":[0.788,-0.034,-0.046],"debt":[0.742,0.006,0.017],"stake":[0.993,0.046,-0.034],"mom":[0.979,0.08,-0.006],"mars":[0.952,0,0.006],"portal":[0.944,-0.201,0.121],"rareworks":[1.005,-0.086,0.115],"cellgiga":[0.966,0.052,0.414],"steelmill":[0.869,0.017,0.029],"propplant":[0.735,0.057,-0.19],"motorplant":[1.117,0.121,0.293],"engineworks":[0.885,0.086,0.178],"evworks":[0.882,-0.149,0.339],"packline":[1.023,0.086,0.31],"roofworks":[0.942,-0.034,-0.046],"termfab":[1.085,0.006,0.247],"training":[0.987,0.241,0.276],"clinic":[1.239,0.132,0.224],"satline":[1.249,0.011,0.362],"rocketyard":[0.725,0.115,-0.132],"g:rare":[0.895,0.006,0.075],"g:steel":[0.945,0,-0.155],"g:propellant":[0.791,0,0.011],"g:motors":[0.889,-0.04,-0.075],"g:engines":[0.861,0,0],"g:satellites":[0.933,0,0.034],"g:ships":[0.919,0,-0.006],"g:vehicles":[0.952,0.011,0.08],"g:gridpacks":[0.868,-0.029,0.046],"g:roofs":[0.892,0,0.04],"g:terminals":[0.866,0.046,0.052],"g:models":[0.989,0.006,0],"g:implants":[0.906,0,0.057]};
+  var FIT = {"hq":[0.891,0.172,-0.115],"hub":[0.827,-0.103,-0.075],"solar":[1.103,-0.029,-0.241],"wind":[0.741,0.138,-0.115],"geo":[0.928,-0.178,0.017],"smr":[0.861,-0.213,-0.052],"fusion":[1.005,0,0.236],"mine":[0.844,-0.052,-0.144],"silica":[0.808,0.092,0.121],"lithium":[0.979,-0.115,0.23],"recycler":[0.913,-0.144,0.149],"fab":[1.069,-0.08,0.155],"gigafab":[0.816,-0.029,0.075],"battery":[1.055,0.138,0.31],"devices":[1.101,-0.046,0.31],"robot":[0.793,-0.006,-0.034],"dc":[0.887,0.052,0.011],"lab":[1.114,-0.04,0.075],"launch":[0.869,0.017,-0.615],"city":[0.964,0,-0.08],"elevator":[0.907,0,-0.184],"g:energy":[0.921,0.086,0.011],"g:metals":[0.93,0.006,0.236],"g:silicon":[0.938,0.006,-0.126],"g:lithium":[0.878,-0.011,0],"g:chips":[0.868,0,0.006],"g:batteries":[0.953,0.006,-0.006],"g:devices":[0.898,0,0],"g:humanoids":[0.726,0,0.006],"g:compute":[0.745,-0.023,-0.069],"build":[0.846,-0.155,-0.063],"demolish":[0.739,-0.052,-0.034],"upgrade":[0.853,0.006,-0.029],"lease":[1.012,0,0.04],"sell":[0.825,0.103,-0.029],"buy":[0.765,-0.052,0.011],"contract":[0.823,0.023,0.029],"research":[0.832,0,-0.046],"division":[0.795,0.006,-0.086],"operator":[0.794,0.006,0.063],"raise":[0.809,0.092,-0.017],"bonds":[0.799,0,0.172],"buyback":[1.011,0,0],"acquire":[0.963,0.006,-0.172],"keynote":[0.934,0.006,-0.011],"dividend":[0.751,-0.023,-0.006],"partnership":[0.967,0.006,0.144],"urgent":[0.726,0.006,-0.063],"info":[0.839,0.006,0.063],"inbox":[0.795,0.006,-0.006],"stats":[0.737,0.017,-0.029],"map":[0.737,0,-0.138],"regions":[0.987,0.006,-0.034],"pause":[0.998,0.006,0.006],"play":[0.877,0.184,0.006],"speed":[0.813,0.023,0.006],"close":[1.053,0.006,0.006],"settings":[0.978,0.006,0],"menu":[0.92,0,0.006],"check":[0.862,0.029,-0.034],"down":[1.094,0,0.046],"protest":[0.802,-0.057,-0.011],"cutoff":[0.818,-0.006,0.006],"shortage":[0.939,0.006,0],"nw":[0.946,0.006,0.069],"val":[0.702,0,-0.023],"cash":[0.951,-0.006,-0.011],"profit":[0.788,-0.034,-0.046],"debt":[0.742,0.006,0.017],"stake":[0.993,0.046,-0.034],"mom":[0.979,0.08,-0.006],"mars":[0.952,0,0.006],"portal":[0.944,-0.201,0.121],"rareworks":[1.005,-0.086,0.115],"cellgiga":[0.966,0.052,0.414],"steelmill":[0.869,0.017,0.029],"propplant":[0.735,0.057,-0.19],"motorplant":[1.117,0.121,0.293],"engineworks":[0.885,0.086,0.178],"evworks":[0.882,-0.149,0.339],"packline":[1.023,0.086,0.31],"roofworks":[0.942,-0.034,-0.046],"termfab":[1.085,0.006,0.247],"training":[0.987,0.241,0.276],"clinic":[1.239,0.132,0.224],"satline":[1.249,0.011,0.362],"rocketyard":[0.725,0.115,-0.132],"g:rare":[0.895,0.006,0.075],"g:steel":[0.945,0,-0.155],"g:propellant":[0.791,0,0.011],"g:motors":[0.889,-0.04,-0.075],"g:engines":[0.861,0,0],"g:satellites":[0.933,0,0.034],"g:ships":[0.919,0,-0.006],"g:vehicles":[0.952,0.011,0.08],"g:gridpacks":[0.868,-0.029,0.046],"g:roofs":[0.892,0,0.04],"g:terminals":[0.866,0.046,0.052],"g:models":[0.989,0.006,0],"g:implants":[0.906,0,0.057],"glassroof":[1.289,0.023,0.333],"coppermine":[1.004,-0.126,0.31],"castbot":[1.467,-0.08,0.345],"invplant":[1.326,-0.034,0.287],"structpack":[1.471,-0.069,0.356],"accelfab":[1.084,0.046,0.08],"castline":[1.004,0.195,0.402],"supercluster":[0.942,0.138,0.046],"charger":[1.38,0.011,0.356],"cathodeworks":[1.162,0.046,0.195],"robotaxi":[1.5,0.046,0.402],"glassworks":[0.98,0.126,0.218],"castpress":[1.14,0.046,0.138],"habworks":[1.409,0.264,0.299],"alsmelter":[1.279,0.057,0.172],"megafactory":[1.026,0.126,0.287],"g:copper":[0.925,0.023,0.011],"g:inverters":[1.014,0.011,-0.023],"g:solarglass":[1.295,-0.149,0],"g:accel":[0.796,0.011,0.011],"g:cathode":[1.5,0,0.069],"g:rides":[1.301,0.011,-0.103],"g:castings":[0.972,0.011,0.011],"g:charging":[1.011,0.195,-0.046],"g:aluminium":[0.995,0,0.241],"g:habitats":[1.001,0.011,0.149]};
   // one atlas canvas holds a row band per in-game size; 45 and 32 (HUD, palette, lists) are painted at load,
   // the 64 band on first use, so load stays inside the budget
   function fillRow(S) { var s = slot[S], list = names(); list.forEach(function (n, k) { paint(n, S, atlas, (k % 16) * s.N, s.y + Math.floor(k / 16) * s.N); }); s.done = true; }
@@ -6977,6 +7273,25 @@ var TECH_ICON = { t_perov: 'solar', t_batt: 'battery', t_hyper: 'dc', t_gan: 'g:
   t_copper: 'coppermine', t_leach: 'g:copper', t_inverter: 'invplant', t_megapack: 'megafactory', t_sicwafer: 'g:inverters', t_bidir: 'g:gridpacks',
   t_accel: 'accelfab', t_colossus: 'supercluster', t_hbm: 'g:accel', t_liquid: 'dc', t_charger: 'charger', t_robotaxi: 'robotaxi', t_v4charge: 'g:charging',
   t_cybercab: 'g:vehicles', t_ridenet: 'g:rides', t_cobot: 'g:humanoids', t_habitat: 'habworks', t_isru: 'g:habitats', t_megacharger: 'hub', t_decoder: 'g:implants',
+  t_inertanode: 'g:aluminium',
+  t_hydroal: 'alsmelter',
+  t_scrapal: 'recycler',
+  t_bigpress: 'g:castings',
+  t_castalloy: 'g:aluminium',
+  t_diecool: 'castpress',
+  t_lfpcathode: 'g:cathode',
+  t_lowli: 'g:lithium',
+  t_cathrecycle: 'cathodeworks',
+  t_floatglass: 'g:solarglass',
+  t_lowiron: 'g:silicon',
+  t_frameless: 'g:roofs',
+  t_onepiece: 'g:vehicles',
+  t_zonal: 'g:chips',
+  t_celltobody: 'g:batteries',
+  t_packcast: 'structpack',
+  t_monocoque: 'g:humanoids',
+  t_selfcal: 'castbot',
+  t_glassfurnace: 'glassworks',
   m_fleetops: 'settings', f_grants: 'contract' };
 // any technology without an entry: the first building it unlocks, else the research glyph
 if (typeof TECH !== 'undefined') TECH.forEach(function (t) { if (!TECH_ICON[t.id]) TECH_ICON[t.id] = (t.unlocks && t.unlocks[0]) || 'research'; });
@@ -7151,7 +7466,7 @@ function cycleAlert(dir) {
 }
 
 ;
-// ===================== ABUNDANCE II — map modes (Q W E R Y U P), placement lens, hex grid =====================
+// ===================== ABUNDANCE II — map modes (Q W E R Y U Z; rebindable, shell.js), placement lens, hex grid =====================
 // EU4 map modes and Civ VI lenses: one overlay at a time, medallion buttons on the minimap frame, a legend chip,
 // and a placement lens that takes over by itself while a building is armed.
 'use strict';
@@ -7162,7 +7477,7 @@ var MAP_MODES = [
   { id: 'unrest', key: 'r', name: 'Unrest and friction', icon: 'protest', tip: 'Friction and protests around each town' },
   { id: 'regions', key: 'y', name: 'Regions and divisions', icon: 'regions', tip: 'Regions, your sites in each and who runs them (also V)' },
   { id: 'resources', key: 'u', name: 'Resources and sites', icon: 'mine', tip: 'Ore, sand and brine, and which deposits are still free' },
-  { id: 'freight', key: 'p', name: 'Freight cost', icon: 'map', tip: 'What moving goods from each hex costs on your network' }
+  { id: 'freight', key: 'z', name: 'Freight cost', icon: 'map', tip: 'What moving goods from each hex costs on your network' }
 ];
 var MODE_KEYS = {}; MAP_MODES.forEach(function (m) { MODE_KEYS[m.key] = m.id; });
 function modeDef(id) { for (var k = 0; k < MAP_MODES.length; k++) if (MAP_MODES[k].id === id) return MAP_MODES[k]; return MAP_MODES[0]; }
@@ -7290,7 +7605,7 @@ function updateModeUI() {
 }
 function buildModeButtons() {
   var w = $('#mmModes'); if (!w) return;
-  w.innerHTML = MAP_MODES.map(function (m) { return '<button class="mmb" data-mode="' + m.id + '" data-tip="' + esc(m.name + ' (' + m.key.toUpperCase() + '): ' + m.tip) + '" aria-label="' + esc(m.name) + '">' + '<span class="mo">' + IconKit.html(m.icon, 32) + '</span><span class="mon">' + IconKit.html(m.icon, 32, { tint: 'gold' }) + '</span></button>'; }).join('');
+  w.innerHTML = MAP_MODES.map(function (m) { return '<button class="mmb" data-mode="' + m.id + '" data-tip="' + esc(m.name + (m.key ? ' (' + m.key.toUpperCase() + ')' : '') + ': ' + m.tip) + '" aria-label="' + esc(m.name) + '">' + '<span class="mo">' + IconKit.html(m.icon, 32) + '</span><span class="mon">' + IconKit.html(m.icon, 32, { tint: 'gold' }) + '</span></button>'; }).join('');
   $$('#mmModes .mmb').forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); setMapMode(b.dataset.mode); }; });
   updateModeUI();
 }
@@ -8780,6 +9095,7 @@ function bindInput() {
     else App.R.zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * .0015));
   }, { passive: false });
   window.addEventListener('keydown', function (e) {
+    if (App.kbCap && keyCapture(e)) return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (Story.key(e)) return;
     if (App.mode !== 'play') { if (e.key === 'Enter' && App.mode === 'title') { if (document.activeElement && document.activeElement.id === 'coIn') $('#go').click(); else if ($('#cont')) $('#cont').click(); else $('#go').click(); } return; }
@@ -8787,8 +9103,8 @@ function bindInput() {
     if (typeof Cheats !== 'undefined' && Cheats.key(e)) return;
     var k = e.key.toLowerCase(), code = e.code || '';
     if (App.cfm) { if (e.key === 'Enter') { e.preventDefault(); confirmClose(true); } else if (e.key === 'Escape') confirmClose(false); return; }
-    if (e.key === 'F1') { e.preventDefault(); if ($('#help').classList.contains('hidden')) showHelp(); else closeHelp(); return; }
-    if (k === ' ') { e.preventDefault(); togglePause(); return; }
+    if (keyIs(e, 'help')) { e.preventDefault(); if ($('#help').classList.contains('hidden')) showHelp(); else closeHelp(); return; }
+    if (keyIs(e, 'pause')) { e.preventDefault(); togglePause(); return; }
     if (k === 'escape') { if (Story.advOpen()) { Story.toggleAdvisors(false); return; } if (!$('#help').classList.contains('hidden')) { closeHelp(); return; } if (!$('#menu').classList.contains('hidden')) { $('#menu').classList.add('hidden'); return; } if (App.tool) setTool(null); else if (App.sel >= 0) inspect(-1); else if (App.sheet) closeSheet(); else if (App.buildOpen) closeBuild(); else $('#menu').classList.remove('hidden'); return; }
     if (code === 'NumpadAdd') { e.preventDefault(); return setSpeed(Math.min(4, App.paused ? App.speed : App.speed + 1)); } if (code === 'NumpadSubtract') { e.preventDefault(); return setSpeed(Math.max(1, App.speed - 1)); }
     // building letters: while Construction is open, while a type is armed, or with Shift held
@@ -8797,16 +9113,15 @@ function bindInput() {
     if (k === 'b' && e.shiftKey) { if (App.g.cos[0].tech.m_exec) App.board = !App.board; return; }
     // management screens and toggles: one table, SCREENS and TOGGLES in shell.js
     var tgt = keyTarget(e); if (tgt) { if (/^F\d/.test(e.key)) e.preventDefault(); runTarget(tgt); return; }
-    if (e.key === '?') { showHelp(); return; }
-    if (k === 'v') { setMapMode(App.view === 'regions' ? null : 'regions'); return; }
-    if (k === 'g') { toggleGrid(); return; }
+    if (keyIs(e, 'regions')) { setMapMode(App.view === 'regions' ? null : 'regions'); return; }
+    if (keyIs(e, 'grid')) { toggleGrid(); return; }
     if (MODE_KEYS[k]) { setMapMode(MODE_KEYS[k], true); return; }
-    if (e.key === 'Home') { e.preventDefault(); focusTile(App.g.buildings[0].tile, false); return; }
-    if (k === 'n') { if (App.R.resetView) App.R.resetView(); return; }
+    if (keyIs(e, 'home')) { e.preventDefault(); focusTile(App.g.buildings[0].tile, false); return; }
+    if (keyIs(e, 'north')) { if (App.R.resetView) App.R.resetView(); return; }
     if (!App.buildFocus && /^Arrow/.test(e.key)) { e.preventDefault(); var pdx = { ArrowLeft: -1, ArrowRight: 1 }[e.key] || 0, pdy = { ArrowUp: -1, ArrowDown: 1 }[e.key] || 0, st = 140 * (e.shiftKey ? 3 : 1); if (App.R.panScreen) App.R.panScreen(pdx * st, pdy * st); else { App.R.cam.x += pdx * st / App.R.cam.s; App.R.cam.y += pdy * st / App.R.cam.s; App.R.clampCam(); } return; }
-    if (k === ',' || k === '.') { cycleAlert(k === '.' ? 1 : -1); return; }
-    if (k === '=' || k === '+') return App.R.zoomAt(App.R.vw / 2, App.R.vh / 2, 1.2); if (k === '-') return App.R.zoomAt(App.R.vw / 2, App.R.vh / 2, 1 / 1.2);
-    if (k === '[') return setSpeed(Math.max(1, App.speed - 1)); if (k === ']') return setSpeed(Math.min(4, App.speed + 1));
+    if (keyIs(e, 'alertPrev') || keyIs(e, 'alertNext')) { cycleAlert(keyIs(e, 'alertNext') ? 1 : -1); return; }
+    if (keyIs(e, 'zoomIn')) return App.R.zoomAt(App.R.vw / 2, App.R.vh / 2, 1.2); if (keyIs(e, 'zoomOut')) return App.R.zoomAt(App.R.vw / 2, App.R.vh / 2, 1 / 1.2);
+    if (keyIs(e, 'slower')) return setSpeed(Math.max(1, App.speed - 1)); if (keyIs(e, 'faster')) return setSpeed(Math.min(4, App.speed + 1));
     for (var t in KEYS) if (KEYS[t].toLowerCase() === k && (/[0-9]/.test(k) || k === 'h' || k === 'f') && B[t] && App.g.unlocked(0, t)) { closeOverlays(); setTool(App.tool === t ? null : t); return; }
   });
   $$('[data-speed]').forEach(function (b) { b.onclick = function () { setSpeed(+b.dataset.speed); }; });
@@ -9255,34 +9570,134 @@ function drawBuildBadges(ctx, R, project) {
 // management screen, with tooltips and hotkey badges; alerts beside them; date, speed and the minimap at the top
 // right. Screens open docked at the left over the live map. Every key binding lives in SCREENS (and KEYS for buildings).
 'use strict';
-var CONFIRM_DEALS = true;   // raise and acquire ask before they act; set to false to act on one click
+var CONFIRM_DEALS = !(typeof SAVE !== 'undefined' && SAVE.confirmDeals === false);   // raise and acquire ask before they act; the menu toggles it (SAVE.confirmDeals)
 // One table for every management screen. keys: the first one is shown on the button; letters ignore case.
 // w: dock width class (nar, mid, fac, wide; see shell.css).
 var SCREENS = [
   { id: 'build', name: 'Construction', icon: 'build', keys: ['B'], w: 'build' },
-  { id: 'stats', name: 'Production statistics', icon: 'stats', keys: ['S', 'L', 'F2'], w: 'fac' },
+  { id: 'stats', name: 'Production statistics', icon: 'stats', keys: ['S', 'L'], w: 'fac' },
   { id: 'markets', name: 'Markets and trade', icon: 'sell', keys: ['M'], w: 'mid', wt: { flows: 'wide' } },   // wt: a wider dock for one tab
-  { id: 'tech', name: 'Research', icon: 'research', keys: ['T', 'F5'], w: 'wide' },
-  { id: 'capital', name: 'Finance and capital', icon: 'raise', keys: ['C', 'F4'], w: 'mid' },
+  { id: 'tech', name: 'Research', icon: 'research', keys: ['T'], w: 'wide' },
+  { id: 'capital', name: 'Finance and capital', icon: 'raise', keys: ['C'], w: 'mid' },
   { id: 'workforce', name: 'Workforce and humanoids', icon: 'g:humanoids', keys: ['J'], w: 'mid' },
   { id: 'towns', name: 'Towns and politics', icon: 'regions', keys: ['K'], w: 'mid' },
-  { id: 'company', name: 'Divisions and automation', icon: 'division', keys: ['D', 'F3'], w: 'mid' },
-  { id: 'rivals', name: 'Rivals', icon: 'acquire', keys: ['X', 'F8'], w: 'mid' },
+  { id: 'company', name: 'Divisions and automation', icon: 'division', keys: ['D'], w: 'mid' },
+  { id: 'rivals', name: 'Rivals', icon: 'acquire', keys: ['X'], w: 'mid' },
   { id: 'people', name: 'Founder and decisions', icon: 'operator', keys: ['P'], w: 'mid' },
-  { id: 'log', name: 'Log and alerts', icon: 'inbox', keys: ['I', 'F6'], w: 'nar' }
+  { id: 'log', name: 'Log and alerts', icon: 'inbox', keys: ['I'], w: 'nar' }
 ];
 // small toggles at the end of the menu row (not management screens)
-var TOGGLES = [{ id: 'outliner', name: 'Outliner', icon: 'menu', keys: ['O'] }, { id: 'advisors', name: 'Advisors', icon: 'operator', keys: ['F7'] }];
+var TOGGLES = [{ id: 'outliner', name: 'Outliner', icon: 'menu', keys: ['O'] }, { id: 'advisors', name: 'Advisors', icon: 'operator', keys: ['A'] }];
 // old page names (events, inbox items, tests) and where they live now
 var LEGACY = { 'stats:overview': ['stats', 'goods'], 'stats:pnl': ['capital', 'pnl'], 'stats:cash': ['capital', 'money'], 'stats:capital': ['capital', 'capital'], 'stats:plants': ['build', 'sites'], 'stats:staffing': ['workforce', ''], 'stats:flows': ['markets', 'flows'], 'stats:goods': ['markets', 'goods'], 'stats:network': ['markets', 'network'], 'stats:contracts': ['markets', 'contracts'], 'stats:towns': ['towns', 'towns'], 'stats:rivals': ['rivals', 'compare'], 'stats:divisions': ['company', 'main'], 'stats:log': ['log', ''] };
 function scrDef(id) { for (var k = 0; k < SCREENS.length; k++) if (SCREENS[k].id === id) return SCREENS[k]; return null; }
-function screenKey(id) { var s = scrDef(id); return s ? s.keys[0] : ''; }
+function screenKey(id) { var s = scrDef(id); return s && s.keys[0] ? keyLabel(s.keys[0]) : ''; }
 // key event -> screen or toggle id
 function keyTarget(e) {
   var list = SCREENS.concat(TOGGLES);
-  for (var k = 0; k < list.length; k++) for (var q = 0; q < list[k].keys.length; q++) { var K = list[k].keys[q]; if (K.length > 1 ? e.key === K : e.key.toLowerCase() === K.toLowerCase()) return list[k].id; }
+  for (var k = 0; k < list.length; k++) for (var q = 0; q < list[k].keys.length; q++) if (keyMatch(e, list[k].keys[q])) return list[k].id;
   return null;
 }
+// ---------- key bindings (decision D1) ----------
+// Every rebindable key is in one of four tables: SCREENS and TOGGLES (above), MAP_MODES (mapmodes.js) and KEY_ACTIONS
+// (below). The defaults are the tables as written; the player's own bindings live in SAVE.keys as { action id: [keys] }
+// and are copied onto the tables by applyKeys(). Building keys (KEYS in ui.js) and the cheat keys are not rebindable.
+// A key is a KeyboardEvent.key: one character (letters ignore case) or a name such as 'F1', 'Home', ' ' (Space).
+var KEY_ACTIONS = [
+  { id: 'pause', name: 'Pause and resume', grp: 'Time', keys: [' '] },
+  { id: 'slower', name: 'Slower', grp: 'Time', keys: ['['] },
+  { id: 'faster', name: 'Faster', grp: 'Time', keys: [']'] },
+  { id: 'help', name: 'Controls (this help)', grp: 'Screens', keys: ['F1', '?'] },
+  { id: 'regions', name: 'Regions and divisions (map)', grp: 'Map', keys: ['V'] },
+  { id: 'grid', name: 'Hex grid', grp: 'Map', keys: ['G'] },
+  { id: 'home', name: 'Centre on headquarters', grp: 'Map', keys: ['Home'] },
+  { id: 'north', name: 'North up, default tilt', grp: 'Map', keys: ['N'] },
+  { id: 'alertPrev', name: 'Previous alert', grp: 'Map', keys: [','] },
+  { id: 'alertNext', name: 'Next alert', grp: 'Map', keys: ['.'] },
+  { id: 'zoomIn', name: 'Zoom in', grp: 'Map', keys: ['=', '+'] },
+  { id: 'zoomOut', name: 'Zoom out', grp: 'Map', keys: ['-'] }
+];
+// keys a player may not bind: they close things, move the camera, build, or open the cheats
+var KEY_RESERVED = ['Escape', 'Enter', 'Tab', 'Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Backspace', 'Delete', '`', 'F11', 'F12', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+function keyMatch(e, K) { return !!K && (K.length > 1 ? e.key === K : e.key.toLowerCase() === K.toLowerCase()); }
+function keyLabel(K) { return K === ' ' ? 'Space' : K.length === 1 ? K.toUpperCase() : K; }
+// every rebindable action as { id, name, grp, keys (live array), def (the default keys) }
+function keyActions() {
+  if (keyActions.list) return keyActions.list;
+  var L = [];
+  SCREENS.forEach(function (s) { L.push({ id: s.id, name: s.name, grp: 'Screens', ref: s }); });
+  TOGGLES.forEach(function (s) { L.push({ id: s.id, name: s.name, grp: 'Screens', ref: s }); });
+  MAP_MODES.forEach(function (m) { if (!m.keys) m.keys = m.key ? [m.key.toUpperCase()] : []; L.push({ id: 'mode:' + m.id, name: m.name + ' (map mode)', grp: 'Map', ref: m }); });
+  KEY_ACTIONS.forEach(function (a) { L.push({ id: a.id, name: a.name, grp: a.grp, ref: a }); });
+  L.forEach(function (a) { a.def = a.ref.keys.slice(); });
+  return (keyActions.list = L);
+}
+function keyAction(id) { var L = keyActions(); for (var k = 0; k < L.length; k++) if (L[k].id === id) return L[k]; return null; }
+function keysOf(id) { var a = keyAction(id); return a ? a.ref.keys : []; }
+// true when the event is one of the keys bound to the action
+function keyIs(e, id) { var K = keysOf(id); for (var k = 0; k < K.length; k++) if (keyMatch(e, K[k])) return true; return false; }
+// the player's bindings onto the tables; map modes also refresh MODE_KEYS (one letter each, lower case)
+function applyKeys() {
+  var own = (typeof SAVE !== 'undefined' && SAVE.keys) || {};
+  keyActions().forEach(function (a) { var K = own[a.id] ? own[a.id].slice() : a.def.slice(); a.ref.keys.length = 0; K.forEach(function (x) { a.ref.keys.push(x); }); });
+  for (var q in MODE_KEYS) delete MODE_KEYS[q];
+  MAP_MODES.forEach(function (m) { m.key = m.keys.length ? m.keys[0].toLowerCase() : ''; m.keys.forEach(function (x) { if (x.length === 1) MODE_KEYS[x.toLowerCase()] = m.id; }); });
+}
+// bind key K to action id (slot i: replace that key; i >= length: add it). The key leaves every other action, which
+// is returned as a list of { id, name } so the caller can say what lost it. null when K may not be bound.
+function bindKey(id, i, K) {
+  if (!K || KEY_RESERVED.indexOf(K) >= 0 || !keyAction(id)) return null;
+  var lost = [], own = SAVE.keys = SAVE.keys || {};
+  keyActions().forEach(function (a) {
+    if (a.id === id) return;
+    var cur = a.ref.keys, kept = cur.filter(function (x) { return x.toLowerCase() !== K.toLowerCase(); });
+    if (kept.length !== cur.length) { own[a.id] = kept; lost.push({ id: a.id, name: a.name }); }
+  });
+  var mine = keysOf(id).filter(function (x) { return x.toLowerCase() !== K.toLowerCase(); });
+  if (i < mine.length) mine[i] = K; else mine.push(K);
+  own[id] = mine; applyKeys(); keysChanged(); return lost;
+}
+function unbindKey(id, i) { var a = keyAction(id); if (!a) return; var K = a.ref.keys.slice(); K.splice(i, 1); SAVE.keys = SAVE.keys || {}; SAVE.keys[id] = K; applyKeys(); keysChanged(); }
+function resetKeys(id) { if (!SAVE.keys) return; if (id) delete SAVE.keys[id]; else SAVE.keys = {}; applyKeys(); keysChanged(); }
+// redraw what shows a key: the menu row badges and tooltips, the map-mode buttons
+function keysChanged() { if (typeof document === 'undefined' || !document.getElementById('dockBtns')) return; buildShell(); if (typeof buildModeButtons === 'function') buildModeButtons(); }
+applyKeys();
+// ---------- the Keybindings section of the settings menu ----------
+// One row per action: its keys as buttons (click one, then press the new key; Backspace or Delete removes it,
+// Esc cancels), + to add a key, and Reset when the row differs from the default.
+function showKeys() {
+  var grps = ['Screens', 'Map', 'Time'], L = keyActions(), cap = App.kbCap;
+  var html = grps.map(function (gn) {
+    return '<div class="hg"><h4>' + gn + '</h4><div class="kbt">' + L.filter(function (a) { return a.grp === gn; }).map(function (a) {
+      var K = a.ref.keys, chips = K.map(function (x, i) { var on = cap && cap.id === a.id && cap.i === i; return '<button class="kbk' + (on ? ' on' : '') + '" data-kb="' + a.id + '" data-i="' + i + '">' + (on ? 'press a key' : esc(keyLabel(x))) + '</button>'; }).join('');
+      var addOn = cap && cap.id === a.id && cap.i >= K.length;
+      chips += '<button class="kbk kba' + (addOn ? ' on' : '') + '" data-kb="' + a.id + '" data-i="' + K.length + '" aria-label="Add a key">' + (addOn ? 'press a key' : '+') + '</button>';
+      var own = K.join('\u0001') !== a.def.join('\u0001');
+      return '<span class="kbn">' + esc(a.name) + '</span><span class="kbs">' + chips + (own ? '<button class="kbr" data-kbr="' + a.id + '">Reset</button>' : '') + '</span>';
+    }).join('') + '</div></div>';
+  }).join('');
+  $('#helpBack').classList.remove('hidden');
+  $('#help').innerHTML = '<button class="x" id="hx" aria-label="Close">' + glyph('close') + '</button><h2>Keybindings</h2><div class="hgs">' + html + '</div><div class="fine">Click a key, then press the new one. A key does one thing: giving it to a row takes it from any other. Backspace removes a key, Esc cancels. Building keys (1–0, H, F, and G R L with Shift) and the cheat keys stay as they are.</div><div class="kbf"><button class="kbr" data-kbr="*">Reset all to defaults</button></div>';
+  if ($('#help').classList.contains('hidden')) { closeOverlays('#help'); App._helpPaused = !App.paused; App.paused = true; updateSpeed(); $('#help').classList.remove('hidden'); }
+  $('#hx').onclick = function () { App.kbCap = null; closeHelp(); };
+  $$('#help [data-kb]').forEach(function (b) { b.onclick = function () { App.kbCap = { id: b.dataset.kb, i: +b.dataset.i }; showKeys(); }; });
+  $$('#help [data-kbr]').forEach(function (b) { b.onclick = function () { App.kbCap = null; resetKeys(b.dataset.kbr === '*' ? null : b.dataset.kbr); save(); showKeys(); }; });
+}
+// the keydown while a key button waits for a key; true when the event was used
+function keyCapture(e) {
+  var cap = App.kbCap; if (!cap) return false;
+  if (e.key === 'Shift' || e.key === 'Control' || e.key === 'Alt' || e.key === 'Meta') return true;
+  e.preventDefault(); if (e.stopPropagation) e.stopPropagation(); App.kbCap = null;
+  if (e.key === 'Escape') { showKeys(); return true; }
+  if (e.key === 'Backspace' || e.key === 'Delete') { if (cap.i < keysOf(cap.id).length) unbindKey(cap.id, cap.i); save(); showKeys(); return true; }
+  if (e.metaKey || e.ctrlKey || e.altKey) { toast('Keys with Cmd, Ctrl or Alt cannot be bound', 'bad'); showKeys(); return true; }
+  var K = e.key.length === 1 ? e.key.toUpperCase() : e.key, lost = bindKey(cap.id, cap.i, K);
+  if (lost === null) toast(keyLabel(K) + ' is reserved', 'bad');
+  else if (lost.length) toast(keyLabel(K) + ' now means ' + keyAction(cap.id).name + '; taken from ' + lost.map(function (x) { return x.name; }).join(', '), 'bad');
+  save(); showKeys(); return true;
+}
+function toggleConfirm() { CONFIRM_DEALS = !CONFIRM_DEALS; SAVE.confirmDeals = CONFIRM_DEALS; save(); syncConfirm(); }
+function syncConfirm() { var b = document.querySelector('#menu [data-m="confirm"]'); if (b) { b.textContent = 'Confirm raise and acquire: ' + (CONFIRM_DEALS ? 'On' : 'Off'); b.classList.toggle('on', CONFIRM_DEALS); } }
 function runTarget(id) { if (id === 'outliner') return toggleOutliner(); if (id === 'advisors') return Story.toggleAdvisors(); if (id === 'build') return toggleBuild(); openSheet(id); }
 
 // ---------- the counter row ----------
@@ -9302,8 +9717,8 @@ function buildShell() {
   $$('#levers .ctr').forEach(function (el) { el.onclick = function () { var o = COUNTERS.filter(function (x) { return x.k === el.dataset.k; })[0]; if (o) openSheet(o.go[0], o.go[1] || undefined); }; });
   $('#wealth').onclick = function () { openSheet('capital', 'valuation'); };
   var pl = $('#wealth .plmd'); if (pl) pl.innerHTML = IconKit.html('nw', 45);
-  var b = SCREENS.map(function (s) { return '<button class="mb" data-scr="' + s.id + '" data-tip="' + esc(s.name + ' (' + s.keys.join(', ') + ')') + '" aria-label="' + esc(s.name) + '">' + IconKit.html(s.icon, 32) + '<kbd>' + s.keys[0] + '</kbd><i class="mbn hidden"></i></button>'; }).join('');
-  b += '<i class="msep"></i>' + TOGGLES.map(function (s) { return '<button class="mb mt" data-scr="' + s.id + '" data-tip="' + esc(s.name + ' (' + s.keys.join(', ') + ')') + '" aria-label="' + esc(s.name) + '">' + IconKit.html(s.icon, 32, { ring: false, cls: 'gl' }) + '<kbd>' + s.keys[0] + '</kbd></button>'; }).join('');
+  var b = SCREENS.map(function (s) { return '<button class="mb" data-scr="' + s.id + '" data-tip="' + esc(s.name + ' (' + s.keys.join(', ') + ')') + '" aria-label="' + esc(s.name) + '">' + IconKit.html(s.icon, 32) + '<kbd>' + (s.keys[0] ? keyLabel(s.keys[0]) : '') + '</kbd><i class="mbn hidden"></i></button>'; }).join('');
+  b += '<i class="msep"></i>' + TOGGLES.map(function (s) { return '<button class="mb mt" data-scr="' + s.id + '" data-tip="' + esc(s.name + ' (' + s.keys.join(', ') + ')') + '" aria-label="' + esc(s.name) + '">' + IconKit.html(s.icon, 32, { ring: false, cls: 'gl' }) + '<kbd>' + (s.keys[0] ? keyLabel(s.keys[0]) : '') + '</kbd></button>'; }).join('');
   $('#dockBtns').innerHTML = b;
   $$('#dockBtns .mb').forEach(function (el) { el.onclick = function () { runTarget(el.dataset.scr); }; });
   var bar = $('#bar2'); if (!bar) { bar = document.createElement('div'); bar.id = 'bar2'; $('#dockBtns').parentNode.insertBefore(bar, $('#dockBtns')); bar.appendChild($('#dockBtns')); bar.appendChild($('#alerts')); }
