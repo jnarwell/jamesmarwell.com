@@ -1,0 +1,89 @@
+{
+  "cases": {
+    "navier": {
+      "poster": "assets/portfolio/images/navier.webp",
+      "models": [
+        {
+          "src": "assets/portfolio/models/navier.glb",
+          "label": "Electronics package",
+          "poster": "assets/portfolio/images/navier.webp"
+        },
+        {
+          "src": "assets/portfolio/models/navier-boweye.glb",
+          "label": "Conformal drilling jig",
+          "poster": "assets/portfolio/images/navier-boweye.webp"
+        }
+      ]
+    },
+    "mytra": {
+      "poster": "assets/portfolio/images/mytra.webp",
+      "models": [
+        {
+          "src": "assets/portfolio/models/mytra.glb",
+          "label": "Cable-fatigue tester",
+          "poster": "assets/portfolio/images/mytra.webp"
+        },
+        {
+          "src": "assets/portfolio/models/mytra-hydraulic.glb",
+          "label": "Hydraulic fixture concept",
+          "poster": "assets/portfolio/images/mytra-hydraulic.webp"
+        },
+        {
+          "src": "assets/portfolio/models/mytra-pneumatic.glb",
+          "label": "Pneumatic fixture concept",
+          "poster": "assets/portfolio/images/mytra-pneumatic.webp"
+        }
+      ]
+    },
+    "amca": {
+      "poster": "assets/portfolio/images/amca.webp",
+      "models": [
+        {
+          "src": "assets/portfolio/models/amca.glb",
+          "label": "Generic press-fixture concept",
+          "poster": "assets/portfolio/images/amca.webp"
+        }
+      ]
+    },
+    "cnc": {
+      "poster": "assets/portfolio/images/cnc.webp",
+      "models": [
+        {
+          "src": "assets/portfolio/models/cnc.glb",
+          "label": "Router and test fixture",
+          "poster": "assets/portfolio/images/cnc.webp"
+        }
+      ]
+    },
+    "beta": {
+      "poster": "assets/portfolio/images/beta.webp",
+      "models": [
+        {
+          "src": "assets/portfolio/models/beta.glb",
+          "label": "Lift-cart components concept",
+          "poster": "assets/portfolio/images/beta.webp"
+        }
+      ]
+    },
+    "drip": {
+      "poster": "assets/portfolio/images/drip.webp",
+      "models": [
+        {
+          "src": "assets/portfolio/models/drip.glb",
+          "label": "Public concept illustration",
+          "poster": "assets/portfolio/images/drip.webp"
+        }
+      ]
+    },
+    "archaeology": {
+      "poster": "assets/portfolio/images/archaeology.webp",
+      "models": [
+        {
+          "src": "assets/portfolio/models/archaeology.glb",
+          "label": "Amphora concept illustration",
+          "poster": "assets/portfolio/images/archaeology.webp"
+        }
+      ]
+    }
+  }
+}
